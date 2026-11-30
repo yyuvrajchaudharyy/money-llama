@@ -17,11 +17,12 @@ import { RoadmapModal } from '../components/dashboard/RoadmapModal'
 import { Sidebar } from '../components/dashboard/Sidebar'
 import { WeeklyPulseCard } from '../components/dashboard/WeeklyPulseCard'
 import { LearnScreen } from '../components/learn/LearnScreen'
+import { DreamModeScreen } from '../components/dream/DreamModeScreen'
 import { InvestmentScreen } from './InvestmentScreen'
 import { BudgetScreen } from './BudgetScreen'
 import { getQuizSummary } from '../lib/quizProgress'
 
-type DashboardSection = 'home' | 'learn' | 'budget' | 'investment'
+type DashboardSection = 'home' | 'learn' | 'budget' | 'investment' | 'dream'
 
 export function DashboardScreen() {
   const { session, points, challengeAwarded, quiz } = useApp()
@@ -55,6 +56,13 @@ export function DashboardScreen() {
     setPreviewId(null)
     setActiveTab('investment')
     setSection('investment')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function openDream() {
+    setPreviewId(null)
+    setActiveTab('learn')
+    setSection('dream')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -105,6 +113,10 @@ export function DashboardScreen() {
       openBudget()
       return
     }
+    if (tab === 'dream') {
+      openDream()
+      return
+    }
     setSection('home')
     setPreviewId(tab)
   }
@@ -136,7 +148,7 @@ export function DashboardScreen() {
         onInvest={openInvestment}
         onPreview={openPreview}
         onProfile={() => setProfileOpen(true)}
-        onDream={() => openPreview('dream')}
+        onDream={openDream}
         onRewards={() => setRewardsOpen(true)}
       />
 
@@ -163,6 +175,8 @@ export function DashboardScreen() {
             <BudgetScreen onExit={openHome} />
           ) : section === 'investment' ? (
             <InvestmentScreen onExit={openHome} />
+          ) : section === 'dream' ? (
+            <DreamModeScreen onExit={openHome} />
           ) : (
             <>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12 lg:gap-3">

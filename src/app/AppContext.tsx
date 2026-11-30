@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { DAILY_CHALLENGE, DEMO_USER } from '../data/demo'
 import { getQuizLevel, type QuizLevelId } from '../data/quiz'
+import { type LearnLevelId, type TopicId } from '../data/topics'
 import {
   createDefaultQuizProgress,
   getNextLevelId,
@@ -17,6 +18,14 @@ import {
   sanitizeQuizProgress,
   type QuizProgress,
 } from '../lib/quizProgress'
+
+import {
+  completeTopicLevel,
+  createDefaultTopicProgress,
+  sanitizeTopicProgress,
+  type TopicCompletionOutcome,
+  type TopicProgress,
+} from '../lib/topicProgress'
 
 const STORAGE_KEY = 'moneylama.phase1.v1'
 
@@ -30,6 +39,7 @@ interface PersistedState {
   points: number
   challengeAwarded: boolean
   quiz: QuizProgress
+  topics: TopicProgress
 }
 
 export interface QuizCompletionSuccess {
@@ -56,6 +66,7 @@ interface AppContextValue {
   points: number
   challengeAwarded: boolean
   quiz: QuizProgress
+  topics: TopicProgress
   enterDemo: () => void
   signIn: (session: DemoSession) => void
   signOut: () => void
@@ -66,6 +77,11 @@ interface AppContextValue {
     levelId: QuizLevelId,
     answers: Record<string, number>,
   ) => QuizCompletionOutcome
+  completeTopicLevel: (
+    topicId: TopicId,
+    levelId: LearnLevelId,
+    answers: Record<string, number>,
+  ) => TopicCompletionOutcome
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -76,6 +92,7 @@ function createDefaultState(): PersistedState {
     points: DEMO_USER.points,
     challengeAwarded: false,
     quiz: createDefaultQuizProgress(),
+    topics: createDefaultTopicProgress(),
   }
 }
 
@@ -103,6 +120,7 @@ function readState(): PersistedState {
           : fallback.points,
       challengeAwarded: Boolean(parsed.challengeAwarded),
       quiz: sanitizeQuizProgress(parsed.quiz),
+      topics: sanitizeTopicProgress(parsed.topics),
     }
   } catch {
     return fallback
@@ -147,6 +165,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         points: DEMO_USER.points,
         challengeAwarded: false,
         quiz: createDefaultQuizProgress(),
+        topics: createDefaultTopicProgress(),
       }
       stateRef.current = nextState
       return nextState
@@ -250,12 +269,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  const completeTopicLevelAction = useCallback(
+    (topicId: TopicId, levelId: LearnLevelId, answers: Record<string, number>): TopicCompletionOutcome => {
+      const current = stateRef.current
+      const { outcome, nextState: libNext } = completeTopicLevel(
+        { topics: current.topics, points: current.points },
+        topicId,
+        levelId,
+        answers,
+      )
+      if (!outcome.ok) return outcome
+
+      const nextState: PersistedState = {
+        ...current,
+        topics: libNext.topics,
+        points: libNext.points,
+      }
+
+      stateRef.current = nextState
+      setState(nextState)
+      return outcome
+    },
+    [],
+  )
+
   const value = useMemo<AppContextValue>(
     () => ({
       session: state.session,
       points: state.points,
       challengeAwarded: state.challengeAwarded,
       quiz: state.quiz,
+      topics: state.topics,
       enterDemo,
       signIn,
       signOut,
@@ -263,6 +307,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       awardChallenge,
       awardPoints,
       completeQuizLevel,
+      completeTopicLevel: completeTopicLevelAction,
     }),
     [
       state,
@@ -273,6 +318,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       awardChallenge,
       awardPoints,
       completeQuizLevel,
+      completeTopicLevelAction,
     ],
   )
 

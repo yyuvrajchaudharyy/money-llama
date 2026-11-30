@@ -19,6 +19,10 @@ import {
 import { formatPoints } from '../../lib/format'
 import { LevelCard } from './LevelCard'
 import { QuizSession } from './QuizSession'
+import { TopicSelectionScreen } from './TopicSelectionScreen'
+import { TopicLevelSelectionScreen } from './TopicLevelSelectionScreen'
+import { TopicQuizSession } from './TopicQuizSession'
+import { type TopicId, type LearnLevelId } from '../../data/topics'
 
 interface LearnScreenProps {
   onExit: () => void
@@ -26,7 +30,10 @@ interface LearnScreenProps {
 
 export function LearnScreen({ onExit }: LearnScreenProps) {
   const { points, quiz } = useApp()
+  const [mode, setMode] = useState<'levels' | 'topics' | 'topic-levels' | 'quiz'>('levels')
   const [activeLevelId, setActiveLevelId] = useState<QuizLevelId | null>(null)
+  const [activeTopic, setActiveTopic] = useState<TopicId | null>(null)
+  const [activeTopicLevel, setActiveTopicLevel] = useState<LearnLevelId | null>(null)
   const summary = getQuizSummary(quiz)
   const activeLevel = activeLevelId ? getQuizLevel(activeLevelId) : null
   const nextLevel = summary.nextLevelId ? getQuizLevel(summary.nextLevelId) : null
@@ -39,6 +46,82 @@ export function LearnScreen({ onExit }: LearnScreenProps) {
   function exitQuiz() {
     setActiveLevelId(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function openTopics() {
+    setMode('topics')
+    setActiveTopic(null)
+    setActiveTopicLevel(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function backToLevels() {
+    setMode('levels')
+    setActiveTopic(null)
+    setActiveTopicLevel(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function backToTopics() {
+    setMode('topics')
+    setActiveTopicLevel(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function selectTopic(topicId: TopicId) {
+    setActiveTopic(topicId)
+    setActiveTopicLevel(null)
+    setMode('topic-levels')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function startTopicQuiz(levelId: LearnLevelId) {
+    if (!activeTopic) return
+    setActiveTopicLevel(levelId)
+    setMode('quiz')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function exitTopicQuiz() {
+    setMode('levels')
+    setActiveTopic(null)
+    setActiveTopicLevel(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function handleTopicFinish() {
+    exitTopicQuiz()
+  }
+
+  if (mode === 'quiz' && activeTopic && activeTopicLevel) {
+    return (
+      <TopicQuizSession
+        key={`${activeTopic}-${activeTopicLevel}`}
+        topicId={activeTopic}
+        levelId={activeTopicLevel}
+        onBack={exitTopicQuiz}
+        onFinish={handleTopicFinish}
+      />
+    )
+  }
+
+  if (mode === 'topic-levels' && activeTopic) {
+    return (
+      <TopicLevelSelectionScreen
+        topic={activeTopic}
+        onBack={backToTopics}
+        onLevelSelect={startTopicQuiz}
+      />
+    )
+  }
+
+  if (mode === 'topics') {
+    return (
+      <TopicSelectionScreen
+        onExit={backToLevels}
+        onTopicSelect={selectTopic}
+      />
+    )
   }
 
   if (activeLevel) {
@@ -208,6 +291,32 @@ export function LearnScreen({ onExit }: LearnScreenProps) {
             />
           ))}
         </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-gold/[0.13] bg-gold/[0.035] p-5 sm:p-7">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[8.5px] font-bold uppercase tracking-[0.2em] text-champagne/55">
+              Practise by topic
+            </p>
+            <h2 className="mt-1 text-[18px] font-extrabold tracking-[-0.04em] text-white">
+              Pick a topic, choose your level
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={openTopics}
+            className="gold-button flex h-9 items-center gap-2 rounded-xl border border-champagne/25 px-3.5 text-[9.5px] font-extrabold text-[#171105]"
+          >
+            Open topics
+            <ArrowRight size={12} />
+          </button>
+        </div>
+        <p className="mt-3 max-w-[520px] text-[11px] font-medium leading-[1.65] text-silver/42">
+          Choose from compound interest, SIPs and mutual funds, smarter spending, tax basics, risk and
+          diversification, and inflation. Each topic has beginner, intermediate and pro levels with six
+          questions per level.
+        </p>
       </div>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-3">
