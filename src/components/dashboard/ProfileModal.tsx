@@ -1,0 +1,163 @@
+import { motion } from 'framer-motion'
+import { ArrowRight, LogOut, RefreshCcw, ShieldCheck, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Modal } from '../ui/Modal'
+import { Avatar } from '../ui/Avatar'
+import { useApp } from '../../app/AppContext'
+import { useToast } from '../../app/ToastContext'
+import { DEMO_USER } from '../../data/demo'
+import { formatPoints } from '../../lib/format'
+import { getQuizSummary } from '../../lib/quizProgress'
+import { Button } from '../ui/Buttons'
+
+interface ProfileModalProps {
+  open: boolean
+  onClose: () => void
+}
+
+export function ProfileModal({ open, onClose }: ProfileModalProps) {
+  const { session, points, challengeAwarded, quiz, resetDemo, signOut } = useApp()
+  const { showToast } = useToast()
+  const [confirmReset, setConfirmReset] = useState(false)
+  const name = session?.name ?? DEMO_USER.name
+  const quizSummary = getQuizSummary(quiz)
+
+  useEffect(() => {
+    if (!open) setConfirmReset(false)
+  }, [open])
+
+  function handleReset() {
+    resetDemo()
+    setConfirmReset(false)
+    showToast('Demo restored to its starting state.')
+    onClose()
+  }
+
+  function handleSignOut() {
+    signOut()
+    showToast('You have left the demo.')
+    onClose()
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} ariaLabel="Demo profile and account options" className="max-w-[440px]">
+      <div className="relative">
+        <div className="relative overflow-hidden border-b border-white/[0.055] px-5 pb-6 pt-8 sm:px-7">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-gold/[0.14] blur-[60px]" />
+          <div className="pointer-events-none absolute inset-0 dot-grid opacity-15 [mask-image:linear-gradient(135deg,black,transparent_68%)]" />
+
+          <div className="relative flex items-center gap-4">
+            <Avatar name={name} size="lg" showStatus />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="truncate text-[23px] font-extrabold tracking-[-0.045em] text-white">{name}</h2>
+                <span className="rounded-full border border-gold/20 bg-gold/[0.08] px-2 py-0.5 text-[7px] font-bold uppercase tracking-[0.1em] text-champagne/70">
+                  Demo
+                </span>
+              </div>
+              <p className="mt-1 truncate text-[10px] font-medium text-silver/40">{session?.email ?? DEMO_USER.email}</p>
+              <p className="mt-1.5 text-[8.5px] font-semibold text-gold/50">
+                Level {DEMO_USER.level} · {DEMO_USER.tier} · {DEMO_USER.city}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-5 sm:px-7">
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              ['Llama Points', formatPoints(points)],
+              ['Day streak', String(DEMO_USER.streak)],
+              ['Levels done', `${quizSummary.levelsCompleted}/3`],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-white/[0.055] bg-white/[0.025] p-3 text-center">
+                <p className="text-[17px] font-extrabold tracking-[-0.03em] text-white">{value}</p>
+                <p className="mt-1 text-[8px] font-semibold text-silver/32">{label}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-gold/[0.11] bg-gold/[0.035] px-3 py-2.5">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold/[0.1] text-champagne">
+              <Sparkles size={11} />
+            </span>
+            <p className="text-[9px] font-medium leading-[1.6] text-silver/45">
+              {challengeAwarded
+                ? 'Today’s challenge is complete. Your +50 LP is safe.'
+                : 'Your daily challenge is ready. A small win is waiting.'}
+            </p>
+          </div>
+
+          <div className="mt-4">
+            {confirmReset ? (
+              <motion.div
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-xl border border-gold/18 bg-gold/[0.055] p-3.5"
+              >
+                <p className="text-[10px] font-bold text-champagne">Reset your demo progress?</p>
+                <p className="mt-1 text-[9px] font-medium leading-relaxed text-silver/40">
+                  Points, quiz levels, challenge completion and the demo identity return to the
+                  starting state.
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="h-8 flex-1 rounded-lg bg-gradient-to-r from-champagne to-gold text-[9px] font-extrabold text-[#171105]"
+                  >
+                    Yes, reset demo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="h-8 flex-1 rounded-lg border border-white/[0.09] text-[9px] font-bold text-silver/60 transition-colors hover:bg-white/[0.04]"
+                  >
+                    Keep progress
+                  </button>
+                </div>
+              </motion.div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/[0.075] bg-white/[0.025] text-[10px] font-bold text-silver/58 transition-colors hover:border-gold/20 hover:text-white"
+                >
+                  <RefreshCcw size={12} />
+                  Reset demo
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/[0.075] bg-white/[0.025] text-[10px] font-bold text-silver/58 transition-colors hover:border-gold/20 hover:text-white"
+                >
+                  <LogOut size={12} />
+                  Return to welcome
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/[0.045] px-3 py-2.5">
+            <ShieldCheck size={12} className="mt-0.5 shrink-0 text-gold/50" />
+            <p className="text-[8.5px] font-medium leading-[1.65] text-silver/30">
+              This is a local demo profile. Full account settings, notifications and support
+              arrive in Phase 6. No personal financial information is requested or stored.
+            </p>
+          </div>
+
+          <Button
+            variant="ghost"
+            size="md"
+            onClick={onClose}
+            className="mt-3 h-10 w-full text-[10px] font-semibold text-silver/45"
+            trailing={<ArrowRight size={12} />}
+          >
+            Back to my dashboard
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
