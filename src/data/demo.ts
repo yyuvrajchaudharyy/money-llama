@@ -42,6 +42,10 @@ export const DEMO_USER = {
   virtualBalance: 100000,
 } as const
 
+export function isDemoEmail(email?: string | null): boolean {
+  return email?.trim().toLowerCase() === DEMO_USER.email
+}
+
 export const DREAM = {
   title: 'Luxury handbag',
   category: 'Personal purchase',

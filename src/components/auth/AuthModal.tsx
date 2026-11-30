@@ -6,7 +6,6 @@ import { Modal } from '../ui/Modal'
 import { LogoMark } from '../ui/Logo'
 import { useApp } from '../../app/AppContext'
 import { useToast } from '../../app/ToastContext'
-import { DEMO_USER } from '../../data/demo'
 
 export type AuthMode = 'login' | 'signup'
 
@@ -19,6 +18,19 @@ interface AuthModalProps {
 const inputShell =
   'h-[50px] w-full rounded-[14px] border border-white/[0.09] bg-white/[0.035] pl-11 pr-11 text-[13px] font-medium text-white placeholder:text-silver/35 transition-colors focus:border-gold/55 focus:bg-gold/[0.035] focus:outline-none'
 
+async function hashPassword(password: string): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(`moneylama.local:${password}`),
+    )
+    return Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('')
+  }
+  return `fallback:${password}`
+}
+
 export function AuthModal({ open, mode: initialMode, onClose }: AuthModalProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [name, setName] = useState('')
@@ -26,7 +38,8 @@ export function AuthModal({ open, mode: initialMode, onClose }: AuthModalProps) 
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
-  const { signIn } = useApp()
+  const [busy, setBusy] = useState(false)
+  const { enterDemo, registerAccount, loginAccount } = useApp()
   const { showToast } = useToast()
 
   useEffect(() => {
@@ -43,12 +56,12 @@ export function AuthModal({ open, mode: initialMode, onClose }: AuthModalProps) 
   }
 
   function enterAsDemo() {
-    signIn({ name: DEMO_USER.name, email: DEMO_USER.email })
+    enterDemo()
     showToast('Welcome back, Aarav. Your demo is ready.')
     onClose()
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
 
@@ -63,27 +76,40 @@ export function AuthModal({ open, mode: initialMode, onClose }: AuthModalProps) 
     }
 
     if (password.length < 4) {
-      setError('Use at least 4 characters. Any demo password works.')
+      setError('Use at least 4 characters for your local account password.')
       return
     }
 
-    signIn({
-      name: mode === 'signup' ? name.trim().split(/\s+/)[0] : DEMO_USER.name,
-      email: email.trim(),
-    })
-    showToast(
-      mode === 'signup'
-        ? `Welcome to MoneyLlama, ${name.trim().split(/\s+/)[0]}.`
-        : 'Welcome back, Aarav.',
-    )
-    onClose()
+    setBusy(true)
+    try {
+      const passwordHash = await hashPassword(password)
+      const result =
+        mode === 'signup'
+          ? registerAccount({ name, email, passwordHash })
+          : loginAccount({ email, passwordHash })
+
+      if (!result.ok) {
+        setError(result.error ?? 'Could not continue. Try again.')
+        return
+      }
+
+      const displayName = result.session?.name ?? name.trim().split(/\s+/)[0] ?? 'friend'
+      showToast(
+        mode === 'signup'
+          ? `Welcome to MoneyLlama, ${displayName}.`
+          : `Welcome back, ${displayName}.`,
+      )
+      onClose()
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      ariaLabel={mode === 'login' ? 'Log in to MoneyLlama' : 'Create your MoneyLlama demo account'}
+      ariaLabel={mode === 'login' ? 'Log in to MoneyLlama' : 'Create a local MoneyLlama account'}
       className="max-w-[460px]"
     >
       <div className="relative overflow-hidden px-5 pb-6 pt-9 sm:px-8 sm:pb-8">
@@ -172,7 +198,9 @@ export function AuthModal({ open, mode: initialMode, onClose }: AuthModalProps) 
             <label htmlFor="auth-password" className="block">
               <span className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-silver/80">
                 Password
-                <span className="font-medium normal-case text-silver/40">Any 4+ characters</span>
+                <span className="font-medium normal-case text-silver/40">
+                  {mode === 'signup' ? '4+ characters' : 'Your local password'}
+                </span>
               </span>
               <span className="relative block">
                 <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-silver/45" size={16} strokeWidth={1.7} />
@@ -210,9 +238,14 @@ export function AuthModal({ open, mode: initialMode, onClose }: AuthModalProps) 
 
             <button
               type="submit"
-              className="gold-button mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] border border-champagne/25 text-[13px] font-extrabold"
+              disabled={busy}
+              className="gold-button mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] border border-champagne/25 text-[13px] font-extrabold disabled:pointer-events-none disabled:opacity-60"
             >
-              {mode === 'login' ? 'Enter MoneyLlama' : 'Create demo account'}
+              {busy
+                ? 'Please wait…'
+                : mode === 'login'
+                  ? 'Enter MoneyLlama'
+                  : 'Create account'}
               <ArrowRight size={15} strokeWidth={2.2} />
             </button>
           </form>
@@ -235,7 +268,8 @@ export function AuthModal({ open, mode: initialMode, onClose }: AuthModalProps) 
           </button>
 
           <p className="mt-4 text-center text-[10px] leading-relaxed text-silver/35">
-            A local, no-risk demo. No account is created on a server. Please never enter a real banking password.
+            Accounts and progress are saved only in this browser. Nothing is sent to a server, and
+            no real bank data is connected. Please never enter a real banking password.
           </p>
         </div>
       </div>

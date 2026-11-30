@@ -25,7 +25,7 @@ import { getQuizSummary } from '../lib/quizProgress'
 type DashboardSection = 'home' | 'learn' | 'budget' | 'investment' | 'dream'
 
 export function DashboardScreen() {
-  const { session, points, challengeAwarded, quiz } = useApp()
+  const { session, points, challengeAwarded, quiz, isDemo } = useApp()
   const [previewId, setPreviewId] = useState<PillarId | null>(null)
   const [activeTab, setActiveTab] = useState<DashboardTab>('home')
   const [section, setSection] = useState<DashboardSection>('home')
@@ -139,7 +139,7 @@ export function DashboardScreen() {
       <Sidebar
         name={name}
         points={points}
-        streak={DEMO_USER.streak}
+        streak={isDemo ? DEMO_USER.streak : 0}
         challengeAwarded={challengeAwarded}
         activeSection={section}
         onHome={openHome}
@@ -156,7 +156,7 @@ export function DashboardScreen() {
         <MobileHeader
           name={name}
           points={points}
-          streak={DEMO_USER.streak}
+          streak={isDemo ? DEMO_USER.streak : 0}
           onProfile={() => setProfileOpen(true)}
           onRewards={() => setRewardsOpen(true)}
         />
@@ -184,12 +184,14 @@ export function DashboardScreen() {
                   name={name}
                   onStartChallenge={scrollToChallenge}
                   challengeAwarded={challengeAwarded}
+                  isDemo={isDemo}
                 />
                 <PointsCard
                   points={points}
-                  streak={DEMO_USER.streak}
+                  streak={isDemo ? DEMO_USER.streak : 0}
                   challengeAwarded={challengeAwarded}
                   onOpenRewards={() => setRewardsOpen(true)}
+                  isDemo={isDemo}
                 />
                 <PillarGrid
                   points={points}
@@ -197,12 +199,12 @@ export function DashboardScreen() {
                   onSelect={openPreview}
                 />
                 <DailyChallengeCard />
-                <DreamCard onPreview={() => openPreview('dream')} />
+                <DreamCard onPreview={() => openPreview('dream')} isDemo={isDemo} />
                 <LearningCard onOpenLearn={openLearn} />
-                <WeeklyPulseCard />
+                <WeeklyPulseCard isDemo={isDemo} />
               </div>
 
-              <DemoSnapshot />
+              {isDemo ? <DemoSnapshot /> : null}
             </>
           )}
 

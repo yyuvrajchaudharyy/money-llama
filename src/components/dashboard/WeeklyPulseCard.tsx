@@ -9,11 +9,14 @@ import {
 } from 'recharts'
 import { WEEKLY_ACTIVITY } from '../../data/demo'
 
-const totalMinutes = WEEKLY_ACTIVITY.reduce((total, day) => total + day.minutes, 0)
-const totalHours = Math.floor(totalMinutes / 60)
-const remainingMinutes = totalMinutes % 60
+const EMPTY_ACTIVITY = WEEKLY_ACTIVITY.map((day) => ({ ...day, minutes: 0, points: 0 }))
 
-export function WeeklyPulseCard() {
+export function WeeklyPulseCard({ isDemo }: { isDemo: boolean }) {
+  const activity = isDemo ? [...WEEKLY_ACTIVITY] : EMPTY_ACTIVITY
+  const totalMinutes = activity.reduce((total, day) => total + day.minutes, 0)
+  const totalHours = Math.floor(totalMinutes / 60)
+  const remainingMinutes = totalMinutes % 60
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 18 }}
@@ -36,7 +39,9 @@ export function WeeklyPulseCard() {
         </div>
         <div className="flex items-center gap-1.5 rounded-full border border-gold/15 bg-gold/[0.055] px-2.5 py-1">
           <Flame size={10} className="text-champagne" />
-          <span className="text-[8px] font-bold text-champagne/70">7 days</span>
+          <span className="text-[8px] font-bold text-champagne/70">
+            {isDemo ? '7 days' : 'No activity yet'}
+          </span>
         </div>
       </div>
 
@@ -54,7 +59,7 @@ export function WeeklyPulseCard() {
 
       <div className="relative -mx-1 mt-3 h-[126px] w-[calc(100%+0.5rem)]">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={[...WEEKLY_ACTIVITY]} margin={{ top: 12, right: 6, left: 6, bottom: 0 }}>
+          <AreaChart data={activity} margin={{ top: 12, right: 6, left: 6, bottom: 0 }}>
             <defs>
               <linearGradient id="weekly-pulse-gold" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#F3D27A" stopOpacity={0.34} />
@@ -99,7 +104,9 @@ export function WeeklyPulseCard() {
 
       <div className="relative mt-auto flex items-center justify-between border-t border-white/[0.05] pt-3.5">
         <p className="text-[8.5px] font-medium text-silver/27">Consistency compounds. Just like money.</p>
-        <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-champagne/30">Illustrative</span>
+        <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-champagne/30">
+          {isDemo ? 'Illustrative' : 'Your log'}
+        </span>
       </div>
     </motion.section>
   )

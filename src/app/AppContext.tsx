@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { DAILY_CHALLENGE, DEMO_USER } from '../data/demo'
+import { DAILY_CHALLENGE, DEMO_USER, isDemoEmail } from '../data/demo'
 import { getQuizLevel, type QuizLevelId } from '../data/quiz'
 import { type LearnLevelId, type TopicId } from '../data/topics'
 import {
@@ -27,19 +27,49 @@ import {
   type TopicProgress,
 } from '../lib/topicProgress'
 
-const STORAGE_KEY = 'moneylama.phase1.v1'
+const STORAGE_KEY = 'moneylama.phase1.v2'
+const LEGACY_STORAGE_KEY = 'moneylama.phase1.v1'
 
 export interface DemoSession {
   name: string
   email: string
 }
 
-interface PersistedState {
-  session: DemoSession | null
+export interface LocalAccount {
+  name: string
+  email: string
+  passwordHash: string
+  createdAt: string
+}
+
+interface ProgressState {
   points: number
   challengeAwarded: boolean
   quiz: QuizProgress
   topics: TopicProgress
+}
+
+interface PersistedState {
+  session: DemoSession | null
+  accounts: LocalAccount[]
+  progress: Record<string, ProgressState>
+}
+
+export interface AccountResult {
+  ok: boolean
+  error?: string
+  session?: DemoSession
+}
+
+interface RegisterAccountInput {
+  name: string
+  email: string
+  passwordHash: string
+}
+
+interface LoginAccountInput {
+  email: string
+  passwordHash: string
 }
 
 export interface QuizCompletionSuccess {
@@ -63,12 +93,14 @@ export type QuizCompletionOutcome = QuizCompletionSuccess | QuizCompletionFailur
 
 interface AppContextValue {
   session: DemoSession | null
+  isDemo: boolean
   points: number
   challengeAwarded: boolean
   quiz: QuizProgress
   topics: TopicProgress
   enterDemo: () => void
-  signIn: (session: DemoSession) => void
+  registerAccount: (input: RegisterAccountInput) => AccountResult
+  loginAccount: (input: LoginAccountInput) => AccountResult
   signOut: () => void
   resetDemo: () => void
   awardChallenge: () => boolean
@@ -86,13 +118,113 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null)
 
-function createDefaultState(): PersistedState {
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase()
+}
+
+function createDefaultProgress(ownerKey: string | null): ProgressState {
   return {
-    session: null,
-    points: DEMO_USER.points,
+    points: isDemoEmail(ownerKey) ? DEMO_USER.points : 0,
     challengeAwarded: false,
     quiz: createDefaultQuizProgress(),
     topics: createDefaultTopicProgress(),
+  }
+}
+
+function createDefaultState(): PersistedState {
+  return {
+    session: null,
+    accounts: [],
+    progress: {},
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function sanitizeSession(value: unknown): DemoSession | null {
+  if (!isRecord(value)) return null
+  if (typeof value.name !== 'string' || typeof value.email !== 'string') return null
+
+  const email = normalizeEmail(value.email)
+  if (!email) return null
+  const fallbackName = email.split('@')[0]
+  const name = value.name.trim() || fallbackName
+
+  return {
+    name: isDemoEmail(email) ? DEMO_USER.name : name,
+    email,
+  }
+}
+
+function sanitizeAccount(value: unknown): LocalAccount | null {
+  if (!isRecord(value)) return null
+  if (typeof value.name !== 'string' || typeof value.email !== 'string') return null
+
+  const email = normalizeEmail(value.email)
+  const name = value.name.trim()
+  if (!email || !name || isDemoEmail(email)) return null
+
+  return {
+    name,
+    email,
+    passwordHash: typeof value.passwordHash === 'string' ? value.passwordHash : '',
+    createdAt:
+      typeof value.createdAt === 'string' && !Number.isNaN(new Date(value.createdAt).getTime())
+        ? value.createdAt
+        : new Date().toISOString(),
+  }
+}
+
+function sanitizeProgress(value: unknown, ownerKey: string): ProgressState {
+  const fallback = createDefaultProgress(ownerKey)
+  if (!isRecord(value)) return fallback
+
+  return {
+    points:
+      typeof value.points === 'number' && Number.isFinite(value.points)
+        ? Math.max(0, value.points)
+        : fallback.points,
+    challengeAwarded: Boolean(value.challengeAwarded),
+    quiz: sanitizeQuizProgress(value.quiz),
+    topics: sanitizeTopicProgress(value.topics),
+  }
+}
+
+function migrateLegacyState(): PersistedState {
+  const fallback = createDefaultState()
+
+  try {
+    const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY)
+    if (!raw) return fallback
+
+    const parsed: unknown = JSON.parse(raw)
+    if (!isRecord(parsed)) return fallback
+
+    const session = sanitizeSession(parsed.session)
+    const ownerKey = normalizeEmail(session?.email ?? DEMO_USER.email)
+    const accounts =
+      session && !isDemoEmail(ownerKey)
+        ? [
+            {
+              name: session.name,
+              email: ownerKey,
+              passwordHash: '',
+              createdAt: new Date().toISOString(),
+            },
+          ]
+        : []
+
+    return {
+      session,
+      accounts,
+      progress: {
+        [ownerKey]: sanitizeProgress(parsed, ownerKey),
+      },
+    }
+  } catch {
+    return fallback
   }
 }
 
@@ -102,29 +234,51 @@ function readState(): PersistedState {
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return fallback
-    const parsed = JSON.parse(raw) as Partial<PersistedState>
+    if (!raw) return migrateLegacyState()
 
-    const session =
-      parsed.session &&
-      typeof parsed.session.name === 'string' &&
-      typeof parsed.session.email === 'string'
-        ? { name: parsed.session.name, email: parsed.session.email }
-        : null
+    const parsed: unknown = JSON.parse(raw)
+    if (!isRecord(parsed)) return fallback
 
-    return {
-      session,
-      points:
-        typeof parsed.points === 'number' && Number.isFinite(parsed.points)
-          ? Math.max(0, parsed.points)
-          : fallback.points,
-      challengeAwarded: Boolean(parsed.challengeAwarded),
-      quiz: sanitizeQuizProgress(parsed.quiz),
-      topics: sanitizeTopicProgress(parsed.topics),
+    const session = sanitizeSession(parsed.session)
+    const accounts: LocalAccount[] = []
+    const seenAccounts = new Set<string>()
+    if (Array.isArray(parsed.accounts)) {
+      for (const entry of parsed.accounts) {
+        const account = sanitizeAccount(entry)
+        if (!account || seenAccounts.has(account.email)) continue
+        seenAccounts.add(account.email)
+        accounts.push(account)
+      }
     }
+
+    const progress: Record<string, ProgressState> = {}
+    if (isRecord(parsed.progress)) {
+      for (const [key, value] of Object.entries(parsed.progress)) {
+        const ownerKey = normalizeEmail(key)
+        if (!ownerKey) continue
+        progress[ownerKey] = sanitizeProgress(value, ownerKey)
+      }
+    }
+
+    if (session) {
+      const ownerKey = normalizeEmail(session.email)
+      if (!progress[ownerKey]) progress[ownerKey] = createDefaultProgress(ownerKey)
+    }
+
+    return { session, accounts, progress }
   } catch {
     return fallback
   }
+}
+
+function getActiveOwnerKey(state: PersistedState): string | null {
+  return state.session ? normalizeEmail(state.session.email) : null
+}
+
+function getActiveProgress(state: PersistedState): ProgressState {
+  const ownerKey = getActiveOwnerKey(state)
+  if (!ownerKey) return createDefaultProgress(null)
+  return state.progress[ownerKey] ?? createDefaultProgress(ownerKey)
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -143,59 +297,168 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [state])
 
-  const enterDemo = useCallback(() => {
-    setState((previous) => ({
-      ...previous,
-      session: { name: DEMO_USER.name, email: DEMO_USER.email },
-    }))
+  const commitState = useCallback((nextState: PersistedState) => {
+    stateRef.current = nextState
+    setState(nextState)
   }, [])
 
-  const signIn = useCallback((session: DemoSession) => {
-    setState((previous) => ({ ...previous, session }))
-  }, [])
+  const enterDemo = useCallback(() => {
+    const current = stateRef.current
+    const session = { name: DEMO_USER.name, email: DEMO_USER.email }
+    const ownerKey = DEMO_USER.email
+    const nextState: PersistedState = {
+      ...current,
+      session,
+      progress: {
+        ...current.progress,
+        [ownerKey]: current.progress[ownerKey] ?? createDefaultProgress(ownerKey),
+      },
+    }
+    commitState(nextState)
+  }, [commitState])
+
+  const registerAccount = useCallback(
+    ({ name, email, passwordHash }: RegisterAccountInput): AccountResult => {
+      const current = stateRef.current
+      const ownerKey = normalizeEmail(email)
+      const displayName = name.trim().split(/\s+/)[0] ?? ''
+
+      if (!ownerKey) return { ok: false, error: 'Enter a valid email address to continue.' }
+      if (displayName.length < 2) {
+        return { ok: false, error: 'Tell us your name — at least 2 characters.' }
+      }
+      if (isDemoEmail(ownerKey)) {
+        return {
+          ok: false,
+          error: 'That email belongs to the demo profile. Use Continue as Aarav instead.',
+        }
+      }
+      if (current.accounts.some((account) => account.email === ownerKey)) {
+        return {
+          ok: false,
+          error: 'An account with this email already exists on this browser. Log in instead.',
+        }
+      }
+
+      const account: LocalAccount = {
+        name: displayName,
+        email: ownerKey,
+        passwordHash,
+        createdAt: new Date().toISOString(),
+      }
+      const session: DemoSession = { name: displayName, email: ownerKey }
+      const nextState: PersistedState = {
+        ...current,
+        session,
+        accounts: [...current.accounts, account],
+        progress: {
+          ...current.progress,
+          [ownerKey]: current.progress[ownerKey] ?? createDefaultProgress(ownerKey),
+        },
+      }
+      commitState(nextState)
+      return { ok: true, session }
+    },
+    [commitState],
+  )
+
+  const loginAccount = useCallback(
+    ({ email, passwordHash }: LoginAccountInput): AccountResult => {
+      const current = stateRef.current
+      const ownerKey = normalizeEmail(email)
+      const account = current.accounts.find((item) => item.email === ownerKey)
+
+      if (!account) {
+        return {
+          ok: false,
+          error: 'No local account found with this email. Create an account first.',
+        }
+      }
+      if (account.passwordHash && account.passwordHash !== passwordHash) {
+        return { ok: false, error: 'Incorrect password for this local account.' }
+      }
+
+      const upgradedAccount =
+        account.passwordHash === '' ? { ...account, passwordHash } : account
+      const session: DemoSession = { name: account.name, email: account.email }
+      const nextState: PersistedState = {
+        ...current,
+        session,
+        accounts: current.accounts.map((item) =>
+          item.email === account.email ? upgradedAccount : item,
+        ),
+        progress: {
+          ...current.progress,
+          [ownerKey]: current.progress[ownerKey] ?? createDefaultProgress(ownerKey),
+        },
+      }
+      commitState(nextState)
+      return { ok: true, session }
+    },
+    [commitState],
+  )
 
   const signOut = useCallback(() => {
-    setState((previous) => ({ ...previous, session: null }))
-  }, [])
+    commitState({ ...stateRef.current, session: null })
+  }, [commitState])
 
   const resetDemo = useCallback(() => {
-    setState((previous) => {
-      const nextState: PersistedState = {
-        ...previous,
-        points: DEMO_USER.points,
-        challengeAwarded: false,
-        quiz: createDefaultQuizProgress(),
-        topics: createDefaultTopicProgress(),
-      }
-      stateRef.current = nextState
-      return nextState
+    const current = stateRef.current
+    const ownerKey = getActiveOwnerKey(current)
+    if (!ownerKey) return
+
+    commitState({
+      ...current,
+      progress: {
+        ...current.progress,
+        [ownerKey]: createDefaultProgress(ownerKey),
+      },
     })
-  }, [])
+  }, [commitState])
 
   const awardChallenge = useCallback(() => {
-    if (state.challengeAwarded) return false
+    const current = stateRef.current
+    const ownerKey = getActiveOwnerKey(current)
+    if (!ownerKey) return false
 
-    setState((previous) => {
-      if (previous.challengeAwarded) return previous
-      return {
-        ...previous,
-        points: previous.points + DAILY_CHALLENGE.reward,
-        challengeAwarded: true,
-      }
+    const progress = getActiveProgress(current)
+    if (progress.challengeAwarded) return false
+
+    commitState({
+      ...current,
+      progress: {
+        ...current.progress,
+        [ownerKey]: {
+          ...progress,
+          points: progress.points + DAILY_CHALLENGE.reward,
+          challengeAwarded: true,
+        },
+      },
     })
-
     return true
-  }, [state.challengeAwarded])
+  }, [commitState])
 
-  const awardPoints = useCallback((amount: number) => {
-    if (!Number.isFinite(amount) || amount <= 0) return
-    const pointsToAdd = Math.round(amount)
-    if (pointsToAdd <= 0) return
-    setState((previous) => ({
-      ...previous,
-      points: previous.points + pointsToAdd,
-    }))
-  }, [])
+  const awardPoints = useCallback(
+    (amount: number) => {
+      if (!Number.isFinite(amount) || amount <= 0) return
+      const pointsToAdd = Math.round(amount)
+      if (pointsToAdd <= 0) return
+
+      const current = stateRef.current
+      const ownerKey = getActiveOwnerKey(current)
+      if (!ownerKey) return
+
+      const progress = getActiveProgress(current)
+      commitState({
+        ...current,
+        progress: {
+          ...current.progress,
+          [ownerKey]: { ...progress, points: progress.points + pointsToAdd },
+        },
+      })
+    },
+    [commitState],
+  )
 
   const completeQuizLevel = useCallback(
     (levelId: QuizLevelId, answers: Record<string, number>): QuizCompletionOutcome => {
@@ -203,7 +466,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!level) return { ok: false, reason: 'unknown' }
 
       const current = stateRef.current
-      if (!isQuizLevelUnlocked(levelId, current.quiz)) {
+      const ownerKey = getActiveOwnerKey(current)
+      if (!ownerKey) return { ok: false, reason: 'unknown' }
+
+      const progress = getActiveProgress(current)
+      if (!isQuizLevelUnlocked(levelId, progress.quiz)) {
         return { ok: false, reason: 'locked' }
       }
 
@@ -221,7 +488,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const correctQuestionIds = level.questions
         .filter((question) => answers[question.id] === question.correctIndex)
         .map((question) => question.id)
-      const previousLevel = current.quiz.levels[levelId]
+      const previousLevel = progress.quiz.levels[levelId]
       const alreadyAwarded = new Set(previousLevel.awardedQuestionIds)
       const newlyAwarded = correctQuestionIds.filter((id) => !alreadyAwarded.has(id))
       const pointsEarned = newlyAwarded.length * level.pointsPerCorrect
@@ -239,20 +506,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
         latestAnswers: { ...answers },
       }
 
-      const nextState: PersistedState = {
-        ...current,
-        points: current.points + pointsEarned,
+      const nextProgress: ProgressState = {
+        ...progress,
+        points: progress.points + pointsEarned,
         quiz: {
-          ...current.quiz,
+          ...progress.quiz,
           levels: {
-            ...current.quiz.levels,
+            ...progress.quiz.levels,
             [levelId]: nextLevelState,
           },
         },
       }
 
-      stateRef.current = nextState
-      setState(nextState)
+      const nextState: PersistedState = {
+        ...current,
+        progress: {
+          ...current.progress,
+          [ownerKey]: nextProgress,
+        },
+      }
+
+      commitState(nextState)
 
       return {
         ok: true,
@@ -262,18 +536,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         accuracy: Math.round((correct / total) * 100),
         pointsEarned,
         newlyMastered: newlyAwarded.length,
-        totalPoints: nextState.points,
+        totalPoints: nextProgress.points,
         nextLevelId: getNextLevelId(levelId),
       }
     },
-    [],
+    [commitState],
   )
 
   const completeTopicLevelAction = useCallback(
     (topicId: TopicId, levelId: LearnLevelId, answers: Record<string, number>): TopicCompletionOutcome => {
       const current = stateRef.current
+      const ownerKey = getActiveOwnerKey(current)
+      if (!ownerKey) return { ok: false, reason: 'unknown' }
+
+      const progress = getActiveProgress(current)
       const { outcome, nextState: libNext } = completeTopicLevel(
-        { topics: current.topics, points: current.points },
+        { topics: progress.topics, points: progress.points },
         topicId,
         levelId,
         answers,
@@ -282,26 +560,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const nextState: PersistedState = {
         ...current,
-        topics: libNext.topics,
-        points: libNext.points,
+        progress: {
+          ...current.progress,
+          [ownerKey]: {
+            ...progress,
+            topics: libNext.topics,
+            points: libNext.points,
+          },
+        },
       }
 
-      stateRef.current = nextState
-      setState(nextState)
+      commitState(nextState)
       return outcome
     },
-    [],
+    [commitState],
   )
+
+  const activeProgress = getActiveProgress(state)
+  const isDemo = isDemoEmail(state.session?.email)
 
   const value = useMemo<AppContextValue>(
     () => ({
       session: state.session,
-      points: state.points,
-      challengeAwarded: state.challengeAwarded,
-      quiz: state.quiz,
-      topics: state.topics,
+      isDemo,
+      points: activeProgress.points,
+      challengeAwarded: activeProgress.challengeAwarded,
+      quiz: activeProgress.quiz,
+      topics: activeProgress.topics,
       enterDemo,
-      signIn,
+      registerAccount,
+      loginAccount,
       signOut,
       resetDemo,
       awardChallenge,
@@ -310,9 +598,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       completeTopicLevel: completeTopicLevelAction,
     }),
     [
-      state,
+      state.session,
+      isDemo,
+      activeProgress,
       enterDemo,
-      signIn,
+      registerAccount,
+      loginAccount,
       signOut,
       resetDemo,
       awardChallenge,

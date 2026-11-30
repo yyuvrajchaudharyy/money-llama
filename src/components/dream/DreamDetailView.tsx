@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, Check, Clock, Compass, Edit, GraduationCap, Home, Laptop, MapPin, Plus, Target, Trash2, Wallet, XCircle } from 'lucide-react'
-import { useApp } from '../../app/AppContext'
-import { useDreams, getDreamViews } from '../../lib/dream'
-import { DEMO_USER } from '../../data/demo'
+import { useDreams, getDreamViews, type DreamState } from '../../lib/dream'
 import { DREAM_CATEGORIES, DREAM_CATEGORY_BY_ID, type DreamCategoryId, type DreamThemeId } from '../../data/dream'
 import { formatCompactINR } from '../../lib/format'
 import { Button } from '../ui/Buttons'
@@ -19,6 +17,11 @@ const CATEGORY_ICONS: Record<string, typeof Target> = {
 
 interface DreamDetailViewProps {
   dreamId: string
+  state: DreamState
+  addContribution: ReturnType<typeof useDreams>['addContribution']
+  deleteContribution: ReturnType<typeof useDreams>['deleteContribution']
+  deleteDream: ReturnType<typeof useDreams>['deleteDream']
+  updateDream: ReturnType<typeof useDreams>['updateDream']
   onClose: () => void
 }
 
@@ -30,10 +33,7 @@ function formatDate(value: string): string {
   })
 }
 
-export function DreamDetailView({ dreamId, onClose }: DreamDetailViewProps) {
-  const { session } = useApp()
-  const ownerKey = session?.email ?? DEMO_USER.email
-  const { state, addContribution, deleteContribution, deleteDream } = useDreams(ownerKey)
+export function DreamDetailView({ dreamId, state, addContribution, deleteContribution, deleteDream, updateDream, onClose }: DreamDetailViewProps) {
   const views = getDreamViews(state)
   const dream = views.find((d) => d.id === dreamId)
   if (!dream) return null
@@ -335,7 +335,12 @@ export function DreamDetailView({ dreamId, onClose }: DreamDetailViewProps) {
       </Modal>
 
       <Modal open={editOpen} onClose={() => setEditOpen(false)} ariaLabel="Edit dream" className="max-w-[470px]">
-        <EditDreamForm dream={dream} onSave={() => setEditOpen(false)} onCancel={() => setEditOpen(false)} />
+        <EditDreamForm
+          dream={dream}
+          updateDream={updateDream}
+          onSave={() => setEditOpen(false)}
+          onCancel={() => setEditOpen(false)}
+        />
       </Modal>
 
       <Modal open={deleteConfirm} onClose={() => setDeleteConfirm(false)} ariaLabel="Delete dream" className="max-w-[430px]">
@@ -495,6 +500,7 @@ function ContributionRow({ contribution, onDelete }: { contribution: { id: strin
 
 function EditDreamForm({
   dream,
+  updateDream,
   onSave,
   onCancel,
 }: {
@@ -507,6 +513,7 @@ function EditDreamForm({
     note: string
     themeId: DreamThemeId
   }
+  updateDream: ReturnType<typeof useDreams>['updateDream']
   onSave: () => void
   onCancel: () => void
 }) {
@@ -515,10 +522,6 @@ function EditDreamForm({
   const [deadline, setDeadline] = useState(dream.deadline)
   const [note, setNote] = useState(dream.note)
   const [error, setError] = useState('')
-
-  const { session } = useApp()
-  const ownerKey = session?.email ?? DEMO_USER.email
-  const { updateDream } = useDreams(ownerKey)
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

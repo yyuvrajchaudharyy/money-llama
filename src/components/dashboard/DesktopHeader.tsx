@@ -1,4 +1,5 @@
 import { ShieldCheck } from 'lucide-react'
+import { LogoMark } from '../ui/Logo'
 import { Avatar } from '../ui/Avatar'
 import { GoldCoin } from '../ui/GoldCoin'
 import { getLongDate, formatPoints } from '../../lib/format'
@@ -42,6 +43,7 @@ export function DesktopHeader({
   return (
     <header className="sticky top-0 z-30 hidden h-[74px] items-center justify-between border-b border-white/[0.05] bg-[#05070d]/76 px-6 backdrop-blur-xl lg:flex xl:px-8">
       <div className="flex items-baseline gap-3">
+        <LogoMark className="h-5 w-5 shrink-0" />
         <h2 className="text-[15px] font-extrabold tracking-[-0.03em] text-white">
           {title}
         </h2>
@@ -70,7 +72,7 @@ export function DesktopHeader({
           type="button"
           onClick={onProfile}
           className="ml-1 flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2 text-left transition-colors hover:border-white/[0.07] hover:bg-white/[0.025]"
-          aria-label="Open demo profile"
+          aria-label="Open profile"
         >
           <Avatar name={name} size="sm" showStatus />
           <span className="text-[10.5px] font-bold text-white">{name}</span>

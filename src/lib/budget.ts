@@ -22,6 +22,7 @@ import {
   type BudgetCategoryId,
   type BudgetCycle,
 } from '../data/budget'
+import { isDemoEmail } from '../data/demo'
 
 export const BUDGET_STORAGE_PREFIX = 'moneylama.budget.v1'
 export const BUDGET_NEAR_LIMIT_RATIO = 0.8
@@ -415,6 +416,16 @@ function defaultAllocations(): BudgetAllocations {
   return { monthly, weekly }
 }
 
+function emptyAllocations(): BudgetAllocations {
+  const monthly = {} as Record<BudgetCategoryId, number>
+  const weekly = {} as Record<BudgetCategoryId, number>
+  for (const category of BUDGET_CATEGORIES) {
+    monthly[category.id] = 0
+    weekly[category.id] = 0
+  }
+  return { monthly, weekly }
+}
+
 interface SeedExpense {
   categoryId: BudgetCategoryId
   amountPaise: number
@@ -672,13 +683,15 @@ function buildSeedGoals(now: Date): SavingsGoal[] {
 }
 
 export function createInitialBudgetState(ownerKey: string, now = new Date()): BudgetState {
+  const isDemo = isDemoEmail(ownerKey)
+
   return {
     version: 1,
     ownerKey,
     activeCycle: 'monthly',
-    allocations: defaultAllocations(),
-    transactions: buildSeedTransactions(now),
-    goals: buildSeedGoals(now),
+    allocations: isDemo ? defaultAllocations() : emptyAllocations(),
+    transactions: isDemo ? buildSeedTransactions(now) : [],
+    goals: isDemo ? buildSeedGoals(now) : [],
     quizAnswers: {},
     badges: [],
     rewardLedger: {},
@@ -760,9 +773,11 @@ function sanitizeGoal(value: unknown): SavingsGoal | null {
   }
 }
 
-function sanitizeAllocations(value: unknown): BudgetAllocations {
-  const fallback = defaultAllocations()
-  if (!isRecord(value)) return fallback
+function sanitizeAllocations(
+  value: unknown,
+  fallbackAllocations: BudgetAllocations = defaultAllocations(),
+): BudgetAllocations {
+  if (!isRecord(value)) return fallbackAllocations
 
   const result = {} as BudgetAllocations
   for (const cycle of ['monthly', 'weekly'] as const) {
@@ -772,11 +787,21 @@ function sanitizeAllocations(value: unknown): BudgetAllocations {
       const candidate = isRecord(source) ? source[categoryId] : undefined
       record[categoryId] = isNonNegativeInteger(candidate)
         ? Math.min(candidate, MAX_TRANSACTION_PAISE)
-        : fallback[cycle][categoryId]
+        : fallbackAllocations[cycle][categoryId]
     }
     result[cycle] = record
   }
   return result
+}
+
+function isLegacySeedBudgetState(state: BudgetState): boolean {
+  if (isDemoEmail(state.ownerKey)) return false
+  if (state.transactions.length === 0 && state.goals.length === 0) return false
+
+  return (
+    state.transactions.every((transaction) => transaction.id.startsWith('seed-')) &&
+    state.goals.every((goal) => goal.id.startsWith('seed-'))
+  )
 }
 
 export function loadBudgetState(ownerKey: string): BudgetState {
@@ -845,11 +870,11 @@ export function loadBudgetState(ownerKey: string): BudgetState {
       }
     }
 
-    return {
+    const state: BudgetState = {
       version: 1,
       ownerKey,
       activeCycle: isBudgetCycle(parsed.activeCycle) ? parsed.activeCycle : 'monthly',
-      allocations: sanitizeAllocations(parsed.allocations),
+      allocations: sanitizeAllocations(parsed.allocations, fallback.allocations),
       transactions,
       goals,
       quizAnswers,
@@ -858,6 +883,9 @@ export function loadBudgetState(ownerKey: string): BudgetState {
       pointsEarned: isNonNegativeInteger(parsed.pointsEarned) ? parsed.pointsEarned : 0,
       createdAt: parsed.createdAt,
     }
+
+    // Accounts created before this change may still hold untouched demo seeds.
+    return isLegacySeedBudgetState(state) ? fallback : state
   } catch {
     return fallback
   }

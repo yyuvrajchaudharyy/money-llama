@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft,
@@ -26,7 +26,16 @@ interface DreamModeScreenProps {
 export function DreamModeScreen({ onExit }: DreamModeScreenProps) {
   const { session } = useApp()
   const ownerKey = session?.email ?? DEMO_USER.email
-  const { state, setMonthlyCapacity } = useDreams(ownerKey)
+  const displayName = (session?.name ?? DEMO_USER.name).trim().split(/\s+/)[0]
+  const {
+    state,
+    addDream,
+    addContribution,
+    deleteContribution,
+    deleteDream,
+    updateDream,
+    setMonthlyCapacity,
+  } = useDreams(ownerKey)
   const snapshot = getDreamSnapshot(state)
   const insights = getDreamInsights(snapshot)
   const trend = getDreamTrend(state.contributions)
@@ -34,6 +43,26 @@ export function DreamModeScreen({ onExit }: DreamModeScreenProps) {
   const [openCreate, setOpenCreate] = useState(false)
   const [selectedDreamId, setSelectedDreamId] = useState<string | null>(null)
   const [capacityValue, setCapacityValue] = useState(state.monthlyCapacityPaise)
+  const [newDreamId, setNewDreamId] = useState<string | null>(null)
+
+  const prevDreamCount = useRef(snapshot.dreamViews.length)
+
+  useEffect(() => {
+    if (newDreamId && snapshot.dreamViews.length > prevDreamCount.current) {
+      const exists = snapshot.dreamViews.some((d) => d.id === newDreamId)
+      if (exists) {
+        setSelectedDreamId(newDreamId)
+        prevDreamCount.current = snapshot.dreamViews.length
+        window.setTimeout(() => {
+          document.getElementById(`dream-card-${newDreamId}`)?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          })
+          setNewDreamId(null)
+        }, 100)
+      }
+    }
+  }, [snapshot.dreamViews, newDreamId])
 
   return (
     <section aria-labelledby="dream-mode-heading" className="relative min-h-[600px]">
@@ -65,7 +94,7 @@ export function DreamModeScreen({ onExit }: DreamModeScreenProps) {
           <div className="flex items-start justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
             <div className="min-w-0">
               <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-champagne/55">
-                {getGreeting()}, {DEMO_USER.name.split(' ')[0]}.
+                {getGreeting()}, {displayName}.
               </p>
               <h1 id="dream-mode-heading" className="mt-1 text-[32px] font-extrabold leading-none tracking-[-0.04em] text-white sm:text-[40px]">
                 Your dream fund.
@@ -279,85 +308,97 @@ export function DreamModeScreen({ onExit }: DreamModeScreenProps) {
             </div>
           )}
         </div>
-
-        {/* Create dream modal */}
-        <Modal open={openCreate} onClose={() => setOpenCreate(false)} ariaLabel="Create a new dream" className="max-w-[470px]">
-          <DreamCreateForm onCancel={() => setOpenCreate(false)} />
-        </Modal>
-
-        {/* Capacity setter modal */}
-        <Modal
-          open={capacityValue !== state.monthlyCapacityPaise}
-          onClose={() => setCapacityValue(state.monthlyCapacityPaise)}
-          ariaLabel="Set monthly saving capacity"
-          className="max-w-[470px]"
-        >
-          <div className="p-6 pt-8 sm:p-7">
-            <span className="grid h-11 w-11 place-items-center rounded-xl border border-gold/18 bg-gold/[0.07] text-champagne/75">
-              <Clock size={18} />
-            </span>
-            <h2 className="mt-4 text-[23px] font-extrabold tracking-[-0.045em] text-white">
-              Monthly saving capacity
-            </h2>
-            <p className="mt-2 text-[10.5px] font-medium leading-[1.7] text-silver/42">
-              Set how much you can realistically set aside each month across all your dreams.
-            </p>
-            <div className="mt-6 flex items-center gap-2">
-              <span className="text-[10px] font-bold text-champagne/70">₹</span>
-              <input
-                type="number"
-                value={String(Math.round(capacityValue / 100))}
-                onChange={(e) => {
-                  const v = Number(e.target.value)
-                  if (Number.isFinite(v) && v >= 0) setCapacityValue(v * 100)
-                }}
-                className="flex-1 bg-white/[0.03] border border-white/[0.06] rounded-xl px-4 py-2.5 text-white text-[15px] font-semibold focus:outline-none focus:border-gold/50"
-              />
-              <span className="text-[10px] font-bold text-silver/50">/ month</span>
-            </div>
-            <p className="mt-3 text-[9px] font-medium text-silver/35">
-              This shapes how MoneyLlama splits your savings across active dreams and checks
-              whether each deadline is realistic.
-            </p>
-            <div className="mt-6 grid gap-2 sm:grid-cols-2">
-              <Button variant="outline" size="md" onClick={() => setCapacityValue(state.monthlyCapacityPaise)} className="h-10 rounded-xl text-[10px]">
-                Cancel
-              </Button>
-              <Button size="md" onClick={() => {
-                const result = setMonthlyCapacity(capacityValue)
-                if (result.ok) setCapacityValue(capacityValue)
-              }} className="h-10 rounded-xl text-[10px]">
-                Save capacity
-              </Button>
-            </div>
-          </div>
-        </Modal>
-
-        {/* Dream detail view */}
-        {selectedDreamId && (
-          <div className="fixed inset-0 z-[50] flex items-center justify-center p-4 sm:p-6 bg-[#02040a]/80 backdrop-blur-sm" onClick={() => setSelectedDreamId(null)}>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-[700px] max-h-[90vh] overflow-y-auto rounded-[30px] border border-white/[0.1] bg-[#07101d] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.95)] p-6 sm:p-8"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <button
-                  type="button"
-                  onClick={() => setSelectedDreamId(null)}
-                  className="inline-flex items-center gap-1.5 text-[9.5px] font-bold text-silver/40 transition-colors hover:text-white"
-                >
-                  <ArrowLeft size={13} />
-                  Back to dreams
-                </button>
-              </div>
-              <DreamDetailView dreamId={selectedDreamId} onClose={() => setSelectedDreamId(null)} />
-            </motion.div>
-          </div>
-        )}
       </motion.div>
+
+      {/* Create dream modal */}
+      <Modal open={openCreate} onClose={() => setOpenCreate(false)} ariaLabel="Create a new dream" className="max-w-[470px]">
+        <DreamCreateForm
+          addDream={addDream}
+          onCancel={() => setOpenCreate(false)}
+          onCreated={(dreamId) => setNewDreamId(dreamId)}
+        />
+      </Modal>
+
+      {/* Capacity setter modal */}
+      <Modal
+        open={capacityValue !== state.monthlyCapacityPaise}
+        onClose={() => setCapacityValue(state.monthlyCapacityPaise)}
+        ariaLabel="Set monthly saving capacity"
+        className="max-w-[470px]"
+      >
+        <div className="p-6 pt-8 sm:p-7">
+          <span className="grid h-11 w-11 place-items-center rounded-xl border border-gold/18 bg-gold/[0.07] text-champagne/75">
+            <Clock size={18} />
+          </span>
+          <h2 className="mt-4 text-[23px] font-extrabold tracking-[-0.045em] text-white">
+            Monthly saving capacity
+          </h2>
+          <p className="mt-2 text-[10.5px] font-medium leading-[1.7] text-silver/42">
+            Set how much you can realistically set aside each month across all your dreams.
+          </p>
+          <div className="mt-6 flex items-center gap-2">
+            <span className="text-[10px] font-bold text-champagne/70">₹</span>
+            <input
+              type="number"
+              value={String(Math.round(capacityValue / 100))}
+              onChange={(e) => {
+                const v = Number(e.target.value)
+                if (Number.isFinite(v) && v >= 0) setCapacityValue(v * 100)
+              }}
+              className="flex-1 bg-white/[0.03] border border-white/[0.06] rounded-xl px-4 py-2.5 text-white text-[15px] font-semibold focus:outline-none focus:border-gold/50"
+            />
+            <span className="text-[10px] font-bold text-silver/50">/ month</span>
+          </div>
+          <p className="mt-3 text-[9px] font-medium text-silver/35">
+            This shapes how MoneyLlama splits your savings across active dreams and checks
+            whether each deadline is realistic.
+          </p>
+          <div className="mt-6 grid gap-2 sm:grid-cols-2">
+            <Button variant="outline" size="md" onClick={() => setCapacityValue(state.monthlyCapacityPaise)} className="h-10 rounded-xl text-[10px]">
+              Cancel
+            </Button>
+            <Button size="md" onClick={() => {
+              const result = setMonthlyCapacity(capacityValue)
+              if (result.ok) setCapacityValue(capacityValue)
+            }} className="h-10 rounded-xl text-[10px]">
+              Save capacity
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Dream detail view (rendered outside motion.div so position:fixed works correctly) */}
+      {selectedDreamId && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-[#02040a]/90 backdrop-blur-md" onClick={() => setSelectedDreamId(null)}>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[700px] max-h-[90vh] overflow-y-auto rounded-[30px] border border-white/[0.1] bg-[#07101d] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.95)] p-6 sm:p-8"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <button
+                type="button"
+                onClick={() => setSelectedDreamId(null)}
+                className="inline-flex items-center gap-1.5 text-[9.5px] font-bold text-silver/40 transition-colors hover:text-white"
+              >
+                <ArrowLeft size={13} />
+                Back to dreams
+              </button>
+            </div>
+            <DreamDetailView
+              dreamId={selectedDreamId}
+              state={state}
+              addContribution={addContribution}
+              deleteContribution={deleteContribution}
+              deleteDream={deleteDream}
+              updateDream={updateDream}
+              onClose={() => setSelectedDreamId(null)}
+            />
+          </motion.div>
+        </div>
+      )}
     </section>
   )
 }
@@ -399,6 +440,7 @@ function DreamCardItem({ dream, onSelect }: { dream: { id: string; title: string
 
   return (
     <motion.article
+      id={`dream-card-${dream.id}`}
       whileHover={{ y: -4 }}
       onClick={onSelect}
       className="relative overflow-hidden rounded-[22px] border border-white/[0.06] bg-[linear-gradient(150deg,rgba(11,26,46,0.85),rgba(7,15,28,0.9))] p-5 cursor-pointer transition-all duration-200 hover:border-gold/30 hover:bg-gold/[0.05]"
@@ -457,7 +499,11 @@ function DreamCardItem({ dream, onSelect }: { dream: { id: string; title: string
           </div>
         </div>
         <div className="mt-auto pt-4 border-t border-white/[0.05]">
-          <button type="button" className="w-full py-2.5 rounded-xl border border-gold/25 bg-gold/[0.04] text-[10px] font-bold text-champagne hover:bg-gold/[0.08]">
+          <button
+            type="button"
+            onClick={onSelect}
+            className="w-full py-2.5 rounded-xl border border-gold/25 bg-gold/[0.04] text-[10px] font-bold text-champagne hover:bg-gold/[0.08]"
+          >
             Open dream plan
           </button>
         </div>

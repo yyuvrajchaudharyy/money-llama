@@ -1,16 +1,31 @@
 import { motion } from 'framer-motion'
 import { ArrowUpRight, ShoppingBag, Target } from 'lucide-react'
-import { DREAM } from '../../data/demo'
+import { DREAM, DEMO_USER } from '../../data/demo'
+import { useApp } from '../../app/AppContext'
+import { getDreamSnapshot, useDreams } from '../../lib/dream'
 import { ProgressRing } from '../ui/ProgressRing'
 import { formatINR, formatPercent } from '../../lib/format'
 
 interface DreamCardProps {
   onPreview: () => void
+  isDemo: boolean
 }
 
-export function DreamCard({ onPreview }: DreamCardProps) {
-  const progress = Math.round((DREAM.saved / DREAM.target) * 100)
-  const remaining = DREAM.target - DREAM.saved
+export function DreamCard({ onPreview, isDemo }: DreamCardProps) {
+  const { session } = useApp()
+  const ownerKey = session?.email ?? DEMO_USER.email
+  const { state } = useDreams(ownerKey)
+  const snapshot = getDreamSnapshot(state)
+
+  const progress = isDemo ? Math.round((DREAM.saved / DREAM.target) * 100) : Math.round(snapshot.progressPct)
+  const saved = isDemo ? DREAM.saved : snapshot.totalSavedPaise / 100
+  const target = isDemo ? DREAM.target : snapshot.totalTargetPaise / 100
+  const remaining = Math.max(0, target - saved)
+  const monthly = isDemo ? DREAM.monthlySaving : snapshot.monthlyCapacityPaise / 100
+  const title = isDemo
+    ? DREAM.title
+    : snapshot.dreamViews[0]?.title ?? 'Your dream fund'
+  const empty = !isDemo && snapshot.dreamViews.length === 0
 
   return (
     <motion.section
@@ -33,7 +48,7 @@ export function DreamCard({ onPreview }: DreamCardProps) {
           <p className="mt-1.5 text-[9.5px] font-medium text-silver/34">A future worth saving for.</p>
         </div>
         <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2 py-1 text-[7.5px] font-bold uppercase tracking-[0.1em] text-silver/30">
-          Phase 4 preview
+          {isDemo ? 'Demo plan' : 'Your plan'}
         </span>
       </div>
 
@@ -52,10 +67,10 @@ export function DreamCard({ onPreview }: DreamCardProps) {
             <ShoppingBag size={14} strokeWidth={1.7} />
           </div>
           <h2 id="dream-heading" className="mt-2.5 truncate text-[18px] font-extrabold tracking-[-0.035em] text-white">
-            {DREAM.title}
+            {empty ? 'No dreams yet' : title}
           </h2>
           <p className="mt-1 text-[9.5px] font-medium text-silver/34">
-            {formatINR(DREAM.saved)} of {formatINR(DREAM.target)}
+            {empty ? 'Create your first dream' : `${formatINR(saved)} of ${formatINR(target)}`}
           </p>
         </div>
       </div>
@@ -63,18 +78,31 @@ export function DreamCard({ onPreview }: DreamCardProps) {
       <div className="relative mt-5 grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-white/[0.055] bg-white/[0.025] p-2.5">
           <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-silver/28">Monthly</p>
-          <p className="mt-1 text-[13px] font-extrabold text-white">{formatINR(DREAM.monthlySaving)}</p>
+          <p className="mt-1 text-[13px] font-extrabold text-white">{formatINR(monthly)}</p>
         </div>
         <div className="rounded-xl border border-white/[0.055] bg-white/[0.025] p-2.5">
-          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-silver/28">Time left</p>
+          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-silver/28">
+            {isDemo ? 'Time left' : 'Active dreams'}
+          </p>
           <p className="mt-1 text-[13px] font-extrabold text-white">
-            {DREAM.monthsRemaining} <span className="text-[9px] font-semibold text-silver/35">months</span>
+            {isDemo ? (
+              <>
+                {DREAM.monthsRemaining}{' '}
+                <span className="text-[9px] font-semibold text-silver/35">months</span>
+              </>
+            ) : (
+              snapshot.activeCount
+            )}
           </p>
         </div>
       </div>
 
       <p className="relative mt-3 text-[8.5px] font-medium leading-relaxed text-silver/30">
-        {formatINR(remaining)} to go. That is {formatINR(DREAM.monthlySaving)} a month at your current pace.
+        {empty
+          ? 'Name a dream, set a target and start building the plan.'
+          : isDemo
+            ? `${formatINR(remaining)} to go. That is ${formatINR(DREAM.monthlySaving)} a month at your current pace.`
+            : `${formatINR(remaining)} to go across your active dreams.`}
       </p>
 
       <button

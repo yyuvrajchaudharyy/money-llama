@@ -11,6 +11,7 @@ interface SidebarProps {
   points: number
   streak: number
   challengeAwarded: boolean
+  isDemo: boolean
   activeSection: 'home' | 'learn' | 'budget' | 'investment' | 'dream'
   onHome: () => void
   onLearn: () => void
@@ -27,6 +28,7 @@ export function Sidebar({
   points,
   streak,
   challengeAwarded,
+  isDemo,
   activeSection,
   onHome,
   onLearn,
@@ -37,6 +39,10 @@ export function Sidebar({
   onProfile,
   onRewards,
 }: SidebarProps) {
+  const streakDays = isDemo
+    ? STREAK_DAYS
+    : STREAK_DAYS.map((day) => ({ ...day, done: false }))
+
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-white/[0.055] bg-[#060b14]/88 px-4 backdrop-blur-2xl lg:flex">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -186,7 +192,7 @@ export function Sidebar({
             <Sparkles size={13} className="text-gold/55" />
           </div>
           <div className="mt-3 flex items-center justify-between gap-1">
-            {STREAK_DAYS.map((day, index) => (
+            {streakDays.map((day, index) => (
               <span key={`${day.label}-${index}`} className="flex flex-1 flex-col items-center gap-1">
                 <span
                   className={`grid h-5 w-5 place-items-center rounded-full text-[7px] font-bold ${
@@ -220,12 +226,14 @@ export function Sidebar({
           type="button"
           onClick={onProfile}
           className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-white/[0.04]"
-          aria-label="Open demo profile"
+          aria-label="Open profile"
         >
           <Avatar name={name} size="md" showStatus />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[11px] font-bold text-white">{name}</span>
-            <span className="block truncate text-[8.5px] font-medium text-silver/35">Demo learner · Gold tier</span>
+            <span className="block truncate text-[8.5px] font-medium text-silver/35">
+              {isDemo ? 'Demo learner · Gold tier' : 'Local account · Saved in browser'}
+            </span>
           </span>
           <ChevronRight size={14} className="text-silver/25 transition-transform group-hover:translate-x-0.5" />
         </button>

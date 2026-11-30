@@ -16,7 +16,7 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ open, onClose }: ProfileModalProps) {
-  const { session, points, challengeAwarded, quiz, resetDemo, signOut } = useApp()
+  const { session, isDemo, points, challengeAwarded, quiz, resetDemo, signOut } = useApp()
   const { showToast } = useToast()
   const [confirmReset, setConfirmReset] = useState(false)
   const name = session?.name ?? DEMO_USER.name
@@ -29,18 +29,18 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
   function handleReset() {
     resetDemo()
     setConfirmReset(false)
-    showToast('Demo restored to its starting state.')
+    showToast(isDemo ? 'Demo restored to its starting state.' : 'Your local progress has been reset.')
     onClose()
   }
 
   function handleSignOut() {
     signOut()
-    showToast('You have left the demo.')
+    showToast(isDemo ? 'You have left the demo.' : 'Signed out. Your data stays on this device.')
     onClose()
   }
 
   return (
-    <Modal open={open} onClose={onClose} ariaLabel="Demo profile and account options" className="max-w-[440px]">
+    <Modal open={open} onClose={onClose} ariaLabel="Profile and account options" className="max-w-[440px]">
       <div className="relative">
         <div className="relative overflow-hidden border-b border-white/[0.055] px-5 pb-6 pt-8 sm:px-7">
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-gold/[0.14] blur-[60px]" />
@@ -52,12 +52,14 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
               <div className="flex items-center gap-2">
                 <h2 className="truncate text-[23px] font-extrabold tracking-[-0.045em] text-white">{name}</h2>
                 <span className="rounded-full border border-gold/20 bg-gold/[0.08] px-2 py-0.5 text-[7px] font-bold uppercase tracking-[0.1em] text-champagne/70">
-                  Demo
+                  {isDemo ? 'Demo' : 'Local'}
                 </span>
               </div>
               <p className="mt-1 truncate text-[10px] font-medium text-silver/40">{session?.email ?? DEMO_USER.email}</p>
               <p className="mt-1.5 text-[8.5px] font-semibold text-gold/50">
-                Level {DEMO_USER.level} · {DEMO_USER.tier} · {DEMO_USER.city}
+                {isDemo
+                  ? `Level ${DEMO_USER.level} · ${DEMO_USER.tier} · ${DEMO_USER.city}`
+                  : 'Saved only in this browser'}
               </p>
             </div>
           </div>
@@ -67,7 +69,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
           <div className="grid grid-cols-3 gap-2">
             {[
               ['Llama Points', formatPoints(points)],
-              ['Day streak', String(DEMO_USER.streak)],
+              ['Day streak', String(isDemo ? DEMO_USER.streak : 0)],
               ['Levels done', `${quizSummary.levelsCompleted}/3`],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl border border-white/[0.055] bg-white/[0.025] p-3 text-center">
@@ -95,10 +97,13 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
                 animate={{ opacity: 1, y: 0 }}
                 className="rounded-xl border border-gold/18 bg-gold/[0.055] p-3.5"
               >
-                <p className="text-[10px] font-bold text-champagne">Reset your demo progress?</p>
+                <p className="text-[10px] font-bold text-champagne">
+                  {isDemo ? 'Reset your demo progress?' : 'Reset your local progress?'}
+                </p>
                 <p className="mt-1 text-[9px] font-medium leading-relaxed text-silver/40">
-                  Points, quiz levels, challenge completion and the demo identity return to the
-                  starting state.
+                  {isDemo
+                    ? 'Points, quiz levels, challenge completion and the demo identity return to the starting state.'
+                    : 'Points, quiz levels and challenge completion return to the starting state. Your account and saved feature data stay on this device.'}
                 </p>
                 <div className="mt-3 flex gap-2">
                   <button
@@ -106,7 +111,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
                     onClick={handleReset}
                     className="h-8 flex-1 rounded-lg bg-gradient-to-r from-champagne to-gold text-[9px] font-extrabold text-[#171105]"
                   >
-                    Yes, reset demo
+                    {isDemo ? 'Yes, reset demo' : 'Yes, reset progress'}
                   </button>
                   <button
                     type="button"
@@ -125,7 +130,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
                   className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/[0.075] bg-white/[0.025] text-[10px] font-bold text-silver/58 transition-colors hover:border-gold/20 hover:text-white"
                 >
                   <RefreshCcw size={12} />
-                  Reset demo
+                  {isDemo ? 'Reset demo' : 'Reset progress'}
                 </button>
                 <button
                   type="button"
@@ -142,8 +147,9 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/[0.045] px-3 py-2.5">
             <ShieldCheck size={12} className="mt-0.5 shrink-0 text-gold/50" />
             <p className="text-[8.5px] font-medium leading-[1.65] text-silver/30">
-              This is a local demo profile. Full account settings, notifications and support
-              arrive in Phase 6. No personal financial information is requested or stored.
+              {isDemo
+                ? 'This is a local demo profile with illustrative data. Account settings, notifications and support arrive in Phase 6. No personal financial information is requested or stored.'
+                : 'This local account is saved only in this browser. Your entries stay on this device and are never sent to a server.'}
             </p>
           </div>
 

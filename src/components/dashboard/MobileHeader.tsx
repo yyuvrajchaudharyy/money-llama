@@ -48,7 +48,7 @@ export function MobileHeader({
         <button
           type="button"
           onClick={onProfile}
-          aria-label="Open demo profile"
+          aria-label="Open profile"
           className="ml-0.5 rounded-full"
         >
           <Avatar name={name} size="sm" />

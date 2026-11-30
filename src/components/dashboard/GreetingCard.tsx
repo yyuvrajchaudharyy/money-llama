@@ -12,9 +12,10 @@ interface GreetingCardProps {
   name: string
   onStartChallenge: () => void
   challengeAwarded: boolean
+  isDemo: boolean
 }
 
-export function GreetingCard({ name, onStartChallenge, challengeAwarded }: GreetingCardProps) {
+export function GreetingCard({ name, onStartChallenge, challengeAwarded, isDemo }: GreetingCardProps) {
   const reducedMotion = useReducedMotion()
 
   return (
@@ -36,7 +37,7 @@ export function GreetingCard({ name, onStartChallenge, challengeAwarded }: Greet
             {getLongDate()}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/15 bg-gold/[0.055] px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.13em] text-champagne/70">
-            Demo profile
+            {isDemo ? 'Demo profile' : 'Local account'}
           </span>
         </div>
 
@@ -64,7 +65,7 @@ export function GreetingCard({ name, onStartChallenge, challengeAwarded }: Greet
           </button>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.065] bg-white/[0.025] px-3 text-[10px] font-semibold text-silver/42">
             <Sparkles size={11} className="text-gold/60" />
-            {formatINR(35000)} monthly income
+            {isDemo ? `${formatINR(35000)} monthly income` : 'Saved in this browser'}
           </span>
         </div>
       </div>

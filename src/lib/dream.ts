@@ -24,6 +24,7 @@ import {
   type DreamTheme,
   type DreamThemeId,
 } from '../data/dream'
+import { isDemoEmail } from '../data/demo'
 
 export const DREAM_STORAGE_PREFIX = 'moneylama.dream.v1'
 const MAX_DREAM_TARGET_PAISE = 1_000_000_000 // ₹1,00,00,000
@@ -396,7 +397,7 @@ function buildSeedDreams(now: Date): Dream[] {
       id: 'seed-dream-japan',
       title: 'Japan in cherry blossom season',
       categoryId: 'travel',
-      targetPaise: 24_000_000,
+      targetPaise: 2_200_000,
       deadline: deadlineFromNow(now, 18, 15),
       note: 'Two weeks of trains, tiny cafés and a very full camera roll.',
       themeId: 'aurora',
@@ -407,7 +408,7 @@ function buildSeedDreams(now: Date): Dream[] {
       id: 'seed-dream-macbook',
       title: 'MacBook for design work',
       categoryId: 'technology',
-      targetPaise: 16_500_000,
+      targetPaise: 1_500_000,
       deadline: deadlineFromNow(now, 12, 10),
       note: 'A lighter setup for freelance projects and late-night ideas.',
       themeId: 'lavender',
@@ -418,7 +419,7 @@ function buildSeedDreams(now: Date): Dream[] {
       id: 'seed-dream-course',
       title: 'UI/UX design certification',
       categoryId: 'education',
-      targetPaise: 4_500_000,
+      targetPaise: 450_000,
       deadline: deadlineFromNow(now, 6, 20),
       note: 'A structured course to turn side projects into a real portfolio.',
       themeId: 'lagoon',
@@ -429,7 +430,7 @@ function buildSeedDreams(now: Date): Dream[] {
       id: 'seed-dream-studio',
       title: 'First freelance studio deposit',
       categoryId: 'business',
-      targetPaise: 7_500_000,
+      targetPaise: 650_000,
       deadline: deadlineFromNow(now, 18, 5),
       note: 'A small desk, good light and a door I can close.',
       themeId: 'midnight',
@@ -440,7 +441,7 @@ function buildSeedDreams(now: Date): Dream[] {
       id: 'seed-dream-pottery',
       title: 'Weekend pottery retreat',
       categoryId: 'lifestyle',
-      targetPaise: 1_200_000,
+      targetPaise: 200_000,
       deadline: deadlineFromNow(now, -1, 22),
       note: 'Two slow days with clay, good food and no notifications.',
       themeId: 'rose',
@@ -472,30 +473,30 @@ function buildSeedContributions(now: Date): DreamContribution[] {
     })
   }
 
-  push('seed-dream-japan', seedDate(now, -5, 5), 1_500_000, 'Monthly travel transfer')
-  push('seed-dream-japan', seedDate(now, -4, 8), 1_200_000, 'Weekend budget left over')
-  push('seed-dream-japan', seedDate(now, -3, 4), 1_000_000, 'Travel fund top-up')
-  push('seed-dream-japan', seedDate(now, -2, 7), 1_200_000, 'Skipped an impulse buy')
-  push('seed-dream-japan', seedDate(now, -1, 6), 1_300_000, 'Freelance set-aside')
-  push('seed-dream-japan', seedDate(now, 0, 3), 900_000, 'Monthly travel transfer')
-  push('seed-dream-japan', seedDate(now, 0, 12), 400_000, 'Coffee budget saved')
-  push('seed-dream-japan', currentWeekDate(now, 2), 350_000, 'Japan jar top-up')
+  push('seed-dream-japan', seedDate(now, -5, 5), 140_000, 'Monthly travel transfer')
+  push('seed-dream-japan', seedDate(now, -4, 8), 112_000, 'Weekend budget left over')
+  push('seed-dream-japan', seedDate(now, -3, 4), 93_000, 'Travel fund top-up')
+  push('seed-dream-japan', seedDate(now, -2, 7), 112_000, 'Skipped an impulse buy')
+  push('seed-dream-japan', seedDate(now, -1, 6), 121_000, 'Freelance set-aside')
+  push('seed-dream-japan', seedDate(now, 0, 3), 84_000, 'Monthly travel transfer')
+  push('seed-dream-japan', seedDate(now, 0, 12), 37_000, 'Coffee budget saved')
+  push('seed-dream-japan', currentWeekDate(now, 2), 33_000, 'Japan jar top-up')
 
-  push('seed-dream-macbook', seedDate(now, -5, 11), 1_000_000, 'Laptop fund starter')
-  push('seed-dream-macbook', seedDate(now, -3, 14), 1_200_000, 'Skipped upgrade')
-  push('seed-dream-macbook', seedDate(now, -1, 9), 1_200_000, 'Freelance income split')
-  push('seed-dream-macbook', seedDate(now, 0, 5), 800_000, 'Monthly laptop transfer')
-  push('seed-dream-macbook', seedDate(now, 0, 14), 400_000, 'Sold old keyboard')
-  push('seed-dream-macbook', currentWeekDate(now, 1), 250_000, 'Laptop fund top-up')
+  push('seed-dream-macbook', seedDate(now, -5, 11), 93_000, 'Laptop fund starter')
+  push('seed-dream-macbook', seedDate(now, -3, 14), 112_000, 'Skipped upgrade')
+  push('seed-dream-macbook', seedDate(now, -1, 9), 112_000, 'Freelance income split')
+  push('seed-dream-macbook', seedDate(now, 0, 5), 74_000, 'Monthly laptop transfer')
+  push('seed-dream-macbook', seedDate(now, 0, 14), 37_000, 'Sold old keyboard')
+  push('seed-dream-macbook', currentWeekDate(now, 1), 23_000, 'Laptop fund top-up')
 
-  push('seed-dream-course', seedDate(now, -4, 16), 600_000, 'Course fund starter')
-  push('seed-dream-course', seedDate(now, -2, 11), 700_000, 'Tutoring income saved')
-  push('seed-dream-course', seedDate(now, 0, 7), 500_000, 'Monthly course transfer')
-  push('seed-dream-course', seedDate(now, 0, 18), 250_000, 'Book budget redirected')
-  push('seed-dream-course', currentWeekDate(now, 0), 150_000, 'Course fund top-up')
+  push('seed-dream-course', seedDate(now, -4, 16), 56_000, 'Course fund starter')
+  push('seed-dream-course', seedDate(now, -2, 11), 65_000, 'Tutoring income saved')
+  push('seed-dream-course', seedDate(now, 0, 7), 47_000, 'Monthly course transfer')
+  push('seed-dream-course', seedDate(now, 0, 18), 23_000, 'Book budget redirected')
+  push('seed-dream-course', currentWeekDate(now, 0), 14_000, 'Course fund top-up')
 
-  push('seed-dream-pottery', seedDate(now, -3, 19), 600_000, 'Retreat fund starter')
-  push('seed-dream-pottery', seedDate(now, -2, 16), 600_000, 'Weekend fund complete')
+  push('seed-dream-pottery', seedDate(now, -3, 19), 100_000, 'Retreat fund starter')
+  push('seed-dream-pottery', seedDate(now, -2, 16), 100_000, 'Weekend fund complete')
 
   return contributions
 }
@@ -557,18 +558,19 @@ export function createInitialDreamState(
   ownerKey: string,
   now = new Date(),
 ): DreamState {
+  const isDemo = isDemoEmail(ownerKey)
   const base: DreamState = {
     version: 1,
     ownerKey,
-    monthlyCapacityPaise: 1_800_000,
-    dreams: normalisePriorities(buildSeedDreams(now)),
-    contributions: buildSeedContributions(now),
+    monthlyCapacityPaise: isDemo ? 1_800_000 : 0,
+    dreams: isDemo ? normalisePriorities(buildSeedDreams(now)) : [],
+    contributions: isDemo ? buildSeedContributions(now) : [],
     badges: [],
     rewardLedger: {},
     pointsEarned: 0,
     createdAt: now.toISOString(),
   }
-  return seedAchievements(base, now)
+  return isDemo ? seedAchievements(base, now) : base
 }
 
 function sanitizeDream(value: unknown): Dream | null {
@@ -631,6 +633,27 @@ function sanitizeContribution(
   }
 }
 
+function isLegacyDemoSeedState(state: DreamState): boolean {
+  if (!isDemoEmail(state.ownerKey)) return false
+
+  const legacyTargets: Record<string, number> = {
+    'seed-dream-japan': 24_000_000,
+    'seed-dream-macbook': 16_500_000,
+    'seed-dream-course': 4_500_000,
+    'seed-dream-studio': 7_500_000,
+    'seed-dream-pottery': 1_200_000,
+  }
+
+  if (state.dreams.length !== Object.keys(legacyTargets).length) return false
+  if (!state.dreams.every((dream) => legacyTargets[dream.id] === dream.targetPaise)) {
+    return false
+  }
+
+  return state.contributions.every((contribution) =>
+    contribution.id.startsWith('seed-dream-contribution-'),
+  )
+}
+
 export function loadDreamState(ownerKey: string): DreamState {
   const fallback = createInitialDreamState(ownerKey)
   if (typeof window === 'undefined') return fallback
@@ -681,7 +704,7 @@ export function loadDreamState(ownerKey: string): DreamState {
       }
     }
 
-    return {
+    const state: DreamState = {
       version: 1,
       ownerKey,
       monthlyCapacityPaise: isNonNegativeInteger(parsed.monthlyCapacityPaise)
@@ -696,6 +719,9 @@ export function loadDreamState(ownerKey: string): DreamState {
         : 0,
       createdAt: parsed.createdAt,
     }
+
+    // Refresh untouched demo data that was seeded before the target rewrite.
+    return isLegacyDemoSeedState(state) ? fallback : state
   } catch {
     return fallback
   }
@@ -1451,7 +1477,7 @@ export function useDreams(
     if (filtered.length > 0) rewardCallbackRef.current?.(filtered)
   }
 
-  const addDream = (input: DreamCreateInput): DreamActionResult => {
+  const addDream = (input: DreamCreateInput): { ok: boolean; error?: string; dreamId?: string } => {
     const now = new Date()
     const error = validateDreamInput(input, {
       requireInitialBelowTarget: true,
@@ -1527,7 +1553,7 @@ export function useDreams(
     next = milestoneRewards.state
     rewards.push(...milestoneRewards.rewards)
     commit(next, rewards)
-    return { ok: true }
+    return { ok: true, dreamId: dream.id }
   }
 
   const updateDream = (id: string, input: DreamInput): DreamActionResult => {

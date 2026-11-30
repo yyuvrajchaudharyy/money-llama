@@ -10,6 +10,7 @@ interface PointsCardProps {
   streak: number
   challengeAwarded: boolean
   onOpenRewards: () => void
+  isDemo: boolean
 }
 
 export function PointsCard({
@@ -17,10 +18,14 @@ export function PointsCard({
   streak,
   challengeAwarded,
   onOpenRewards,
+  isDemo,
 }: PointsCardProps) {
   const reducedMotion = useReducedMotion()
   const nextTier = 1500
   const progress = Math.min((points / nextTier) * 100, 100)
+  const streakDays = isDemo
+    ? STREAK_DAYS
+    : STREAK_DAYS.map((day) => ({ ...day, done: false }))
   const unlockedVouchers = VOUCHER_OFFERS.filter(
     (offer) => points >= offer.threshold,
   ).length
@@ -65,7 +70,9 @@ export function PointsCard({
 
       <div className="relative mt-4">
         <div className="flex items-center justify-between text-[9px] font-semibold">
-          <span className="text-silver/40">Level 4 · Gold learner</span>
+          <span className="text-silver/40">
+            {isDemo ? 'Level 4 · Gold learner' : 'Local learner'}
+          </span>
           <span className="text-champagne/65">
             {points >= nextTier ? 'New tier ready' : `${formatPoints(nextTier - points)} to next`}
           </span>
@@ -125,7 +132,7 @@ export function PointsCard({
           </span>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1">
-          {STREAK_DAYS.map((day, index) => (
+          {streakDays.map((day, index) => (
             <div key={`${day.label}-${index}`} className="flex flex-col items-center gap-1">
               <span
                 className={`grid h-5 w-5 place-items-center rounded-full text-[7px] font-extrabold ${
