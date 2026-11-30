@@ -138,6 +138,7 @@ export function DashboardScreen() {
 
       <Sidebar
         name={name}
+        isDemo={isDemo}
         points={points}
         streak={isDemo ? DEMO_USER.streak : 0}
         challengeAwarded={challengeAwarded}
