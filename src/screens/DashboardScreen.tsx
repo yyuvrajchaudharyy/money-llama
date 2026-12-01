@@ -86,6 +86,10 @@ export function DashboardScreen() {
       openInvestment()
       return
     }
+    if (id === 'dream') {
+      openDream()
+      return
+    }
     setSection('home')
     setPreviewId(id)
   }

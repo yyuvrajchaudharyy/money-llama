@@ -49,7 +49,8 @@ export function PillarGrid({ points, levelsCompleted, onSelect }: PillarGridProp
           const isLive =
             pillar.id === 'learn' ||
             pillar.id === 'budget' ||
-            pillar.id === 'investment'
+            pillar.id === 'investment' ||
+            pillar.id === 'dream'
           return (
             <motion.button
               key={pillar.id}
