@@ -79,8 +79,8 @@ export const TOPICS: readonly Topic[] = [
           },
           {
             id: 'ci-b-2',
-            prompt: 'If you save ₹1,000 and earn 10% interest in year one, what earns interest in year two under compounding?',
-            promptHi: 'यदि आप ₹1,000 बचाते हैं और पहले वर्ष में 10% ब्याज कमाते हैं, तो चक्रवर्धन के तहत दूसरे वर्ष में ब्याज किस पर कमाया जाता है?',
+            prompt: 'At what amount you earn interest in year two under compounding?',
+            promptHi: 'चक्रवर्धन के तहत दूसरे वर्ष में आप किस राशि पर ब्याज कमाते हैं?',
             options: ['Only the original ₹1,000', '₹1,000 plus the year-one interest', 'Only the year-one interest', 'Nothing until year three'],
             optionsHi: ['केवल मूल ₹1,000', '₹1,000 प्लस पहले वर्ष का ब्याज', 'केवल पहले वर्ष का ब्याज', 'तीसरे वर्ष तक कुछ नहीं'],
             correctIndex: 1,
