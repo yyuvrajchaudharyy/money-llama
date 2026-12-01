@@ -47,7 +47,7 @@ import { BudgetReports } from '../components/budget/BudgetReports'
 import { TransactionModal } from '../components/budget/TransactionModal'
 import { ContributionModal, GoalModal } from '../components/budget/GoalModals'
 
-type BudgetTab = 'overview' | 'activity' | 'budget' | 'goals' | 'learn' | 'reports'
+type BudgetTab = 'overview' | 'activity' | 'budget' | 'goals' | 'lesson' | 'reports'
 
 interface BudgetScreenProps {
   onExit: () => void
@@ -62,7 +62,7 @@ const TABS: Array<{
   { id: 'activity', label: 'Activity', icon: ReceiptText },
   { id: 'budget', label: 'Budget', icon: ChartPie },
   { id: 'goals', label: 'Goals', icon: Target },
-  { id: 'learn', label: 'Learn', icon: GraduationCap },
+  { id: 'lesson', label: 'Lesson', icon: GraduationCap },
   { id: 'reports', label: 'Reports', icon: ChartColumn },
 ]
 
@@ -320,10 +320,10 @@ export function BudgetScreen({ onExit }: BudgetScreenProps) {
                 </Button>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('learn')}
+                  onClick={() => setActiveTab('lesson')}
                   className="inline-flex items-center gap-1 text-[9px] font-bold text-silver/38 transition-colors hover:text-champagne"
                 >
-                  Learn & earn
+                  Lesson & earn
                   <ArrowUpRight size={11} />
                 </button>
               </div>
@@ -446,7 +446,7 @@ export function BudgetScreen({ onExit }: BudgetScreenProps) {
               ? state.transactions.length
               : tab.id === 'goals'
                 ? state.goals.length
-                : tab.id === 'learn'
+                : tab.id === 'lesson'
                   ? state.badges.length
                   : null
           return (
@@ -498,7 +498,7 @@ export function BudgetScreen({ onExit }: BudgetScreenProps) {
             onOpenPlanner={() => setActiveTab('budget')}
             onOpenGoals={() => setActiveTab('goals')}
             onOpenReports={() => setActiveTab('reports')}
-            onOpenLearn={() => setActiveTab('learn')}
+            onOpenLearn={() => setActiveTab('lesson')}
             onClaimChallenge={handleClaimChallenge}
           />
         ) : null}
@@ -532,7 +532,7 @@ export function BudgetScreen({ onExit }: BudgetScreenProps) {
           />
         ) : null}
 
-        {activeTab === 'learn' ? (
+        {activeTab === 'lesson' ? (
           <BudgetLearn
             state={state}
             snapshot={snapshot}
@@ -548,7 +548,7 @@ export function BudgetScreen({ onExit }: BudgetScreenProps) {
             state={state}
             onOpenPlanner={() => setActiveTab('budget')}
             onAddTransaction={openAddTransaction}
-            onOpenLearn={() => setActiveTab('learn')}
+            onOpenLearn={() => setActiveTab('lesson')}
           />
         ) : null}
       </div>
@@ -572,7 +572,7 @@ export function BudgetScreen({ onExit }: BudgetScreenProps) {
         </div>
         <button
           type="button"
-          onClick={() => setActiveTab('learn')}
+          onClick={() => setActiveTab('lesson')}
           className="inline-flex items-center gap-1 text-[8.5px] font-bold text-champagne/60 transition-colors hover:text-champagne"
         >
           View badges and lessons

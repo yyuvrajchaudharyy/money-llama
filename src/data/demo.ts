@@ -1,4 +1,4 @@
-export type PillarId = 'learn' | 'budget' | 'investment' | 'dream'
+export type PillarId = 'lesson' | 'budget' | 'investment' | 'dream'
 
 export interface Pillar {
   id: PillarId
@@ -121,9 +121,9 @@ export const DAILY_CHALLENGE = {
 
 export const PILLARS: Pillar[] = [
   {
-    id: 'learn',
+    id: 'lesson',
     index: '01',
-    title: 'Learn',
+    title: 'Lesson',
     kicker: 'Know the game',
     description: 'Bite-sized lessons that turn money confusion into quiet confidence.',
     stat: '4 / 9',

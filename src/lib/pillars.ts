@@ -2,7 +2,7 @@ import { BookOpen, Gift, LineChart, TrendingUp, type LucideIcon } from 'lucide-r
 import type { PillarId } from '../data/demo'
 
 export const PILLAR_ICONS: Record<PillarId, LucideIcon> = {
-  learn: BookOpen,
+  lesson: BookOpen,
   budget: LineChart,
   investment: TrendingUp,
   dream: Gift,

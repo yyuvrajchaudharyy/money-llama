@@ -6,7 +6,7 @@ import { getLongDate, formatPoints } from '../../lib/format'
 interface DesktopHeaderProps {
   name: string
   points: number
-  section: 'home' | 'learn' | 'budget' | 'investment' | 'dream'
+  section: 'home' | 'lesson' | 'budget' | 'investment' | 'dream'
   onProfile: () => void
   onRewards: () => void
 }
@@ -19,8 +19,8 @@ export function DesktopHeader({
   onRewards,
 }: DesktopHeaderProps) {
   const title =
-    section === 'learn'
-      ? 'Learn'
+    section === 'lesson'
+      ? 'Lesson'
       : section === 'budget'
         ? 'Budget'
         : section === 'investment'
@@ -29,7 +29,7 @@ export function DesktopHeader({
             ? 'Dream Mode'
             : 'Overview'
   const subtitle =
-    section === 'learn'
+    section === 'lesson'
       ? 'Three levels · 380 LP available'
       : section === 'budget'
         ? 'Monthly & weekly plans · illustrative local data'

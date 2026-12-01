@@ -16,7 +16,7 @@ function getPillarStat(
   levelsCompleted: number,
 ): { value: string; label: string } {
   switch (id) {
-    case 'learn':
+    case 'lesson':
       return { value: `${levelsCompleted} / 3`, label: 'levels complete' }
     case 'budget':
       return { value: formatINR(35000), label: 'monthly plan' }
@@ -47,7 +47,7 @@ export function PillarGrid({ points, levelsCompleted, onSelect }: PillarGridProp
           const Icon = PILLAR_ICONS[pillar.id]
           const stat = getPillarStat(pillar.id, points, levelsCompleted)
           const isLive =
-            pillar.id === 'learn' ||
+            pillar.id === 'lesson' ||
             pillar.id === 'budget' ||
             pillar.id === 'investment' ||
             pillar.id === 'dream'

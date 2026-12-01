@@ -12,9 +12,9 @@ interface SidebarProps {
   streak: number
   challengeAwarded: boolean
   isDemo: boolean
-  activeSection: 'home' | 'learn' | 'budget' | 'investment' | 'dream'
+  activeSection: 'home' | 'lesson' | 'budget' | 'investment' | 'dream'
   onHome: () => void
-  onLearn: () => void
+  onLesson: () => void
   onBudget: () => void
   onInvest: () => void
   onDream: () => void
@@ -31,7 +31,7 @@ export function Sidebar({
   isDemo,
   activeSection,
   onHome,
-  onLearn,
+  onLesson,
   onBudget,
   onInvest,
   onDream,
@@ -84,12 +84,12 @@ export function Sidebar({
           {PILLARS.map((pillar) => {
             const Icon = PILLAR_ICONS[pillar.id]
             const isLive =
-              pillar.id === 'learn' ||
+              pillar.id === 'lesson' ||
               pillar.id === 'budget' ||
               pillar.id === 'investment' ||
               pillar.id === 'dream'
             const isActive =
-              (pillar.id === 'learn' && activeSection === 'learn') ||
+              (pillar.id === 'lesson' && activeSection === 'lesson') ||
               (pillar.id === 'budget' && activeSection === 'budget') ||
               (pillar.id === 'investment' && activeSection === 'investment') ||
               (pillar.id === 'dream' && activeSection === 'dream')
@@ -98,8 +98,8 @@ export function Sidebar({
                 key={pillar.id}
                 type="button"
                 onClick={
-                  pillar.id === 'learn'
-                    ? onLearn
+                  pillar.id === 'lesson'
+                    ? onLesson
                     : pillar.id === 'budget'
                       ? onBudget
                       : pillar.id === 'investment'
@@ -213,7 +213,7 @@ export function Sidebar({
 
         <button
           type="button"
-          onClick={onLearn}
+          onClick={onLesson}
           className="mx-1 mt-3 flex w-[calc(100%-0.5rem)] items-center justify-between rounded-xl border border-white/[0.045] px-3 py-2.5 text-left text-[9px] font-semibold text-silver/35 transition-colors hover:border-gold/15 hover:text-silver/65"
         >
           Continue the journey

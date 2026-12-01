@@ -26,11 +26,11 @@ import { TopicIntroductionScreen } from './TopicIntroductionScreen'
 import { type TopicId, type LearnLevelId } from '../../data/topics'
 import { getTopicIntroduction, TOPIC_INTRODUCTIONS, type TopicIntroductionId } from '../../data/topicIntroductions'
 
-interface LearnScreenProps {
+interface LessonScreenProps {
   onExit: () => void
 }
 
-export function LearnScreen({ onExit }: LearnScreenProps) {
+export function LessonScreen({ onExit }: LessonScreenProps) {
   const { points, quiz } = useApp()
   const [mode, setMode] = useState<'levels' | 'topics' | 'topic-introduction' | 'topic-levels' | 'quiz'>('levels')
   const [activeLevelId, setActiveLevelId] = useState<QuizLevelId | null>(null)
@@ -170,7 +170,7 @@ export function LearnScreen({ onExit }: LearnScreenProps) {
   }
 
   return (
-    <section aria-labelledby="learn-heading" className="relative">
+    <section aria-labelledby="lesson-heading" className="relative">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -204,7 +204,7 @@ export function LearnScreen({ onExit }: LearnScreenProps) {
                 Money school
               </p>
               <h1
-                id="learn-heading"
+                id="lesson-heading"
                 className="mt-2 text-balance text-[34px] font-extrabold leading-[1.02] tracking-[-0.055em] text-white sm:text-[42px]"
               >
                 Three levels.{' '}

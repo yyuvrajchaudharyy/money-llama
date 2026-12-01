@@ -16,13 +16,13 @@ import { VoucherModal } from '../components/rewards/VoucherModal'
 import { RoadmapModal } from '../components/dashboard/RoadmapModal'
 import { Sidebar } from '../components/dashboard/Sidebar'
 import { WeeklyPulseCard } from '../components/dashboard/WeeklyPulseCard'
-import { LearnScreen } from '../components/learn/LearnScreen'
+import { LessonScreen } from '../components/lesson/LessonScreen'
 import { DreamModeScreen } from '../components/dream/DreamModeScreen'
 import { InvestmentScreen } from './InvestmentScreen'
 import { BudgetScreen } from './BudgetScreen'
 import { getQuizSummary } from '../lib/quizProgress'
 
-type DashboardSection = 'home' | 'learn' | 'budget' | 'investment' | 'dream'
+type DashboardSection = 'home' | 'lesson' | 'budget' | 'investment' | 'dream'
 
 export function DashboardScreen() {
   const { session, points, challengeAwarded, quiz, isDemo } = useApp()
@@ -45,10 +45,10 @@ export function DashboardScreen() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function openLearn() {
+  function openLesson() {
     setPreviewId(null)
-    setActiveTab('learn')
-    setSection('learn')
+    setActiveTab('lesson')
+    setSection('lesson')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -61,7 +61,7 @@ export function DashboardScreen() {
 
   function openDream() {
     setPreviewId(null)
-    setActiveTab('learn')
+    setActiveTab('lesson')
     setSection('dream')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -74,8 +74,8 @@ export function DashboardScreen() {
   }
 
   function openPreview(id: PillarId) {
-    if (id === 'learn') {
-      openLearn()
+    if (id === 'lesson') {
+      openLesson()
       return
     }
     if (id === 'budget') {
@@ -105,8 +105,8 @@ export function DashboardScreen() {
       openHome()
       return
     }
-    if (tab === 'learn') {
-      openLearn()
+    if (tab === 'lesson') {
+      openLesson()
       return
     }
     if (tab === 'investment') {
@@ -148,7 +148,7 @@ export function DashboardScreen() {
         challengeAwarded={challengeAwarded}
         activeSection={section}
         onHome={openHome}
-        onLearn={openLearn}
+        onLesson={openLesson}
         onBudget={openBudget}
         onInvest={openInvestment}
         onPreview={openPreview}
@@ -174,8 +174,8 @@ export function DashboardScreen() {
         />
 
         <main className="mx-auto w-full max-w-[1420px] px-4 pb-28 pt-4 sm:px-5 sm:pt-5 lg:px-6 lg:pb-7 xl:px-8">
-          {section === 'learn' ? (
-            <LearnScreen onExit={openHome} />
+          {section === 'lesson' ? (
+            <LessonScreen onExit={openHome} />
           ) : section === 'budget' ? (
             <BudgetScreen onExit={openHome} />
           ) : section === 'investment' ? (
@@ -205,7 +205,7 @@ export function DashboardScreen() {
                 />
                 <DailyChallengeCard />
                 <DreamCard onPreview={() => openPreview('dream')} isDemo={isDemo} />
-                <LearningCard onOpenLearn={openLearn} />
+                <LearningCard onOpenLearn={openLesson} />
                 <WeeklyPulseCard isDemo={isDemo} />
               </div>
 

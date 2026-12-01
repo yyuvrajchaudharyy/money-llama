@@ -45,7 +45,7 @@ const rise = {
 
 const pillarNotes = [
   {
-    title: 'Learn',
+    title: 'Lesson',
     copy: 'Money, made simple.',
     icon: BookOpen,
   },
@@ -196,7 +196,7 @@ export function WelcomeScreen() {
               <span className="h-3 w-px bg-white/10" />
               <span className="inline-flex items-center gap-1.5">
                 <Timer size={13} className="text-gold/70" />
-                Learn in 5-minute bites
+                Lesson in 5-minute bites
               </span>
               <span className="h-3 w-px bg-white/10" />
               <span className="inline-flex items-center gap-1.5">
