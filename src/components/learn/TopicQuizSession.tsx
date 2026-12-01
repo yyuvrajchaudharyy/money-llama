@@ -13,6 +13,7 @@ import {
 import { useCallback, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { useApp } from '../../app/AppContext'
+import { useLanguage } from '../../app/LanguageContext'
 import { getTopicLevel, type Topic, type TopicId, type TopicLevel, type LearnLevelId } from '../../data/topics'
 import { formatPoints } from '../../lib/format'
 import { Button } from '../ui/Buttons'
@@ -42,6 +43,7 @@ interface TopicQuizResult {
 
 export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQuizSessionProps) {
   const { completeTopicLevel, topics } = useApp()
+  const { language, t } = useLanguage()
   const { topic, level } = getTopicLevel(topicId, levelId)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<string, number>>({})
@@ -52,6 +54,9 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
   const submittedRef = useRef(false)
 
   const question = level.questions[currentIndex]
+  const displayPrompt = language === 'hi' ? question.promptHi : question.prompt
+  const displayOptions = language === 'hi' ? question.optionsHi : question.options
+  const displayExplanation = language === 'hi' ? question.explanationHi : question.explanation
   const selectedAnswer = answers[question.id]
   const answered = selectedAnswer !== undefined
   const isLastQuestion = currentIndex === level.questions.length - 1
@@ -139,7 +144,7 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
             className="inline-flex items-center gap-1.5 text-[9.5px] font-bold text-silver/40 transition-colors hover:text-white"
           >
             <ArrowLeft size={13} />
-            Topic levels
+            {t('quiz.topic.levels')}
           </button>
           <div className="flex items-center gap-2">
             <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-gold/15 bg-gold/[0.055] px-2.5 text-[8px] font-bold uppercase tracking-[0.09em] text-champagne/70">
@@ -160,7 +165,7 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
                 {String(level.questions.length).padStart(2, '0')}
               </p>
               <p className="text-[8.5px] font-semibold text-silver/30">
-                {answered ? 'Explanation unlocked' : 'Choose one answer'}
+                {answered ? t('quiz.explanation.unlocked') : t('quiz.choose.answer')}
               </p>
             </div>
             <div
@@ -199,7 +204,7 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
                       id="topic-quiz-question"
                       className="mt-2.5 max-w-[730px] text-balance text-[21px] font-extrabold leading-[1.28] tracking-[-0.035em] text-white sm:text-[27px]"
                     >
-                      {question.prompt}
+                      {displayPrompt}
                     </h1>
                   </div>
                   <span className="hidden shrink-0 rounded-full border border-white/[0.06] bg-white/[0.025] px-2.5 py-1 text-[7.5px] font-bold uppercase tracking-[0.11em] text-silver/25 sm:inline-flex">
@@ -212,7 +217,7 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
                   aria-labelledby="topic-quiz-question"
                   className="mt-5 grid gap-2.5 sm:mt-6"
                 >
-                  {question.options.map((option, index) => {
+                  {displayOptions.map((option, index) => {
                     const isSelected = selectedAnswer === index
                     const revealCorrect = answered && index === question.correctIndex
                     const revealWrong = answered && isSelected && index !== question.correctIndex
@@ -306,29 +311,29 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
                               : 'border-rose-400/20 bg-rose-400/10 text-rose-300',
                           )}
                         >
-                          {isCorrect ? (
-                            <Check size={14} strokeWidth={2.6} />
-                          ) : (
-                            <X size={14} strokeWidth={2.6} />
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <p
-                            className={clsx(
-                              'text-[11px] font-extrabold',
-                              isCorrect ? 'text-emerald-200' : 'text-rose-200',
-                            )}
-                          >
-                            {isCorrect ? 'Correct — nicely done.' : 'Not quite. Here is the key.'}
-                          </p>
+                    {isCorrect ? (
+                        <Check size={14} strokeWidth={2.6} />
+                      ) : (
+                        <X size={14} strokeWidth={2.6} />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className={clsx(
+                          'text-[11px] font-extrabold',
+                          isCorrect ? 'text-emerald-200' : 'text-rose-200',
+                        )}
+                      >
+                        {isCorrect ? t('quiz.correct') : t('quiz.incorrect')}
+                      </p>
                           {!isCorrect ? (
-                            <p className="mt-1 text-[10px] font-semibold leading-[1.55] text-white/70">
-                              Correct answer: {question.options[question.correctIndex]}
-                            </p>
+                          <p className="mt-1 text-[10px] font-semibold leading-[1.55] text-white/70">
+                            {t('quiz.correct.answer')} {displayOptions[question.correctIndex]}
+                          </p>
                           ) : null}
                           <p className="mt-1.5 flex items-start gap-1.5 text-[9.5px] font-medium leading-[1.65] text-silver/45">
                             <Lightbulb size={11} className="mt-0.5 shrink-0 text-gold/55" />
-                            {question.explanation}
+                            {displayExplanation}
                           </p>
                         </div>
                       </div>
@@ -358,8 +363,8 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
                 <div className="mt-5 flex flex-col-reverse gap-3 border-t border-white/[0.05] pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-[8.5px] font-medium text-silver/28">
                     {answered
-                      ? '+10 LP for a newly mastered correct answer'
-                      : 'Finish all questions to complete the level.'}
+                      ? t('quiz.lp.mastered')
+                      : t('quiz.finish.all')}
                   </p>
                   <Button
                     size="md"
@@ -368,7 +373,7 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
                     trailing={<ArrowRight size={14} />}
                     className="h-11 w-full rounded-xl px-5 text-[11px] sm:w-auto"
                   >
-                    {isLastQuestion ? 'See my result' : 'Next question'}
+                    {isLastQuestion ? t('quiz.see.result') : t('quiz.next.question')}
                   </Button>
                 </div>
               </motion.div>
@@ -392,11 +397,10 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
             <ArrowLeft size={18} />
           </span>
           <h2 className="mt-4 text-[23px] font-extrabold tracking-[-0.045em] text-white">
-            Leave this quiz?
+            {t('quiz.leave.title')}
           </h2>
           <p className="mt-2 text-[10.5px] font-medium leading-[1.7] text-silver/42">
-            Your answers in this attempt are not saved until you reach the results screen. Points
-            are awarded only after completing every question.
+            {t('quiz.leave.body')}
           </p>
           <div className="mt-5 grid gap-2 sm:grid-cols-2">
             <Button
@@ -405,7 +409,7 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
               leading={<Check size={13} />}
               className="h-10 rounded-xl text-[10px]"
             >
-              Keep learning
+              {t('quiz.keep.learning')}
             </Button>
             <Button
               variant="outline"
@@ -416,7 +420,7 @@ export function TopicQuizSession({ topicId, levelId, onBack, onFinish }: TopicQu
               }}
               className="h-10 rounded-xl border-white/[0.09] text-[10px] text-silver/65"
             >
-              Leave quiz
+              {t('quiz.leave.quiz')}
             </Button>
           </div>
         </div>
@@ -452,6 +456,7 @@ export function TopicQuizResults({
   onFinish,
 }: TopicQuizResultsProps) {
   const { points } = useApp()
+  const { t } = useLanguage()
   const levelRecord = topics.levels[topic.id]?.[level.level]
 
   return (
@@ -473,12 +478,12 @@ export function TopicQuizResults({
               onClick={onBack}
               className="inline-flex items-center gap-1.5 text-[9.5px] font-bold text-silver/40 transition-colors hover:text-white"
             >
-              <ArrowLeft size={13} />
-              Topic levels
+            <ArrowLeft size={13} />
+            {t('quiz.topic.levels')}
             </button>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.11em] text-emerald-300">
               <CheckCircle2 size={11} strokeWidth={2.4} />
-              Level completed
+              {t('quiz.level.completed')}
             </span>
           </div>
 
@@ -496,9 +501,9 @@ export function TopicQuizResults({
 
               <div className="mt-5 grid grid-cols-3 gap-2">
                 {[
-                  { label: 'Correct', value: String(result.correct), tone: 'emerald' },
-                  { label: 'Incorrect', value: String(result.incorrect), tone: 'silver' },
-                  { label: 'Accuracy', value: `${result.accuracy}%`, tone: 'gold' },
+                  { label: t('quiz.stat.correct'), value: String(result.correct), tone: 'emerald' },
+                  { label: t('quiz.stat.incorrect'), value: String(result.incorrect), tone: 'silver' },
+                  { label: t('quiz.stat.accuracy'), value: `${result.accuracy}%`, tone: 'gold' },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -531,7 +536,7 @@ export function TopicQuizResults({
                     <span className="text-[17px] text-champagne">%</span>
                   </p>
                   <p className="mt-1.5 text-[7.5px] font-bold uppercase tracking-[0.17em] text-silver/35">
-                    Accuracy
+                    {t('quiz.stat.accuracy')}
                   </p>
                 </div>
               </ProgressRing>
@@ -551,7 +556,7 @@ export function TopicQuizResults({
               <GoldCoin size={38} />
               <div className="min-w-0">
                 <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-champagne/55">
-                  Llama Points earned
+                  {t('quiz.lp.earned')}
                 </p>
                 <p className="mt-0.5 text-[22px] font-extrabold leading-none tracking-[-0.04em] text-white">
                   +{formatPoints(result.pointsEarned)} LP
@@ -573,7 +578,7 @@ export function TopicQuizResults({
               </span>
               <div className="min-w-0">
                 <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-silver/30">
-                  Total Llama Points
+                  {t('quiz.lp.total')}
                 </p>
                 <p className="mt-0.5 text-[22px] font-extrabold leading-none tracking-[-0.04em] text-white">
                   {formatPoints(points)}
@@ -593,7 +598,7 @@ export function TopicQuizResults({
               leading={<RotateCcw size={13} />}
               className="h-10 rounded-xl border-white/[0.09] text-[10px] text-silver/70"
             >
-              Retake this level
+              {t('quiz.retake')}
             </Button>
             <Button
               variant="ghost"
@@ -604,7 +609,7 @@ export function TopicQuizResults({
               }}
               className="h-10 rounded-xl text-[10px] text-silver/45"
             >
-              Back to levels
+              {t('quiz.back.levels')}
             </Button>
           </div>
 

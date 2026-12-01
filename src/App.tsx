@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { lazy, Suspense, useEffect } from 'react'
 import { AppProvider, useApp } from './app/AppContext'
+import { LanguageProvider } from './app/LanguageContext'
 import { ToastProvider } from './app/ToastContext'
 import { LogoMark } from './components/ui/Logo'
 import { WelcomeScreen } from './screens/WelcomeScreen'
@@ -66,9 +67,11 @@ function AppShell() {
 export default function App() {
   return (
     <AppProvider>
-      <ToastProvider>
-        <AppShell />
-      </ToastProvider>
+      <LanguageProvider>
+        <ToastProvider>
+          <AppShell />
+        </ToastProvider>
+      </LanguageProvider>
     </AppProvider>
   )
 }

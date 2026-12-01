@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion'
-import { ArrowRight, LogOut, RefreshCcw, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, LogOut, RefreshCcw, ShieldCheck, Sparkles, Globe } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Modal } from '../ui/Modal'
 import { Avatar } from '../ui/Avatar'
 import { useApp } from '../../app/AppContext'
+import { useLanguage } from '../../app/LanguageContext'
 import { useToast } from '../../app/ToastContext'
 import { DEMO_USER } from '../../data/demo'
+import { Language } from '../../app/LanguageContext'
 import { formatPoints } from '../../lib/format'
 import { getQuizSummary } from '../../lib/quizProgress'
 import { Button } from '../ui/Buttons'
@@ -17,10 +19,20 @@ interface ProfileModalProps {
 
 export function ProfileModal({ open, onClose }: ProfileModalProps) {
   const { session, isDemo, points, challengeAwarded, quiz, resetDemo, signOut } = useApp()
+  const { language, setLanguage, t } = useLanguage()
   const { showToast } = useToast()
   const [confirmReset, setConfirmReset] = useState(false)
   const name = session?.name ?? DEMO_USER.name
   const quizSummary = getQuizSummary(quiz)
+
+  const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
+    { value: 'en', label: 'English' },
+    { value: 'hi', label: 'हिन्दी (Hindi)' },
+  ]
+
+  function handleLanguageChange(value: string) {
+    setLanguage(value as Language)
+  }
 
   useEffect(() => {
     if (!open) setConfirmReset(false)
@@ -56,6 +68,25 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
                 </span>
               </div>
               <p className="mt-1 truncate text-[10px] font-medium text-silver/40">{session?.email ?? DEMO_USER.email}</p>
+
+              <div className="mt-3 flex items-center justify-between rounded-xl border border-white/[0.055] bg-white/[0.025] px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <Globe size={13} className="text-gold/70" />
+                  <span className="text-[9.5px] font-bold text-silver/10">{t('profile.language')}</span>
+                </div>
+                <select
+                  value={language}
+                  onChange={(e) => handleLanguageChange(e.target.value)}
+                  className="rounded bg-transparent border-none text-[9.5px] font-semibold text-white focus:ring-0 cursor-pointer"
+                >
+                  {LANGUAGE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <p className="mt-1.5 text-[8.5px] font-semibold text-gold/50">
                 {isDemo
                   ? `Level ${DEMO_USER.level} · ${DEMO_USER.tier} · ${DEMO_USER.city}`

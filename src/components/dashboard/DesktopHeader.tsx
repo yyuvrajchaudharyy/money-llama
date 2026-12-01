@@ -77,6 +77,7 @@ export function DesktopHeader({
           <Avatar name={name} size="sm" showStatus />
           <span className="text-[10.5px] font-bold text-white">{name}</span>
         </button>
+        <LogoMark className="h-7 w-7 shrink-0 ml-2" />
       </div>
     </header>
   )

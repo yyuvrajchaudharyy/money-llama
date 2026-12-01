@@ -7,7 +7,7 @@ interface LogoMarkProps {
 export function LogoMark({ className }: LogoMarkProps) {
   return (
     <img
-      src="/final logo.webp"
+      src="/logo new.jpeg"
       alt="MoneyLlama logo"
       className={clsx(
         'shrink-0 rounded-[30%] border border-gold/35 shadow-[0_8px_24px_-12px_rgba(201,149,50,0.6)] object-cover',

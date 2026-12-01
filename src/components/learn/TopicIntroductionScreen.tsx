@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import clsx from 'clsx'
+import { useLanguage } from '../../app/LanguageContext'
 import {
   getTopicIntroduction,
   type TopicIntroductionId,
@@ -40,7 +41,8 @@ export function TopicIntroductionScreen({
   onBack,
   onStartLearning,
 }: TopicIntroductionScreenProps) {
-  const introduction = getTopicIntroduction(introductionId)
+  const { language, t } = useLanguage()
+  const introduction = getTopicIntroduction(introductionId, language)
   const IllustrationIcon =
     ILLUSTRATION_ICONS[introduction.illustration] ?? TrendingUp
   const [pressed, setPressed] = useState<boolean>(false)
@@ -65,7 +67,7 @@ export function TopicIntroductionScreen({
               className="inline-flex items-center gap-1.5 text-[9.5px] font-bold text-silver/40 transition-colors hover:text-white"
             >
               <ArrowLeft size={13} />
-              Topics
+              {t('topic.back.topics')}
             </button>
             <span
               className={clsx(
@@ -74,13 +76,13 @@ export function TopicIntroductionScreen({
               )}
             >
               <span className="h-3 w-3 rounded-full bg-gold/40" />
-              Topic overview
+              {t('topic.start')}
             </span>
           </div>
 
           <div className="mt-8">
             <p className="flex items-center gap-1.5 text-[8.5px] font-bold uppercase tracking-[0.2em] text-champagne/55">
-              Topic introduction
+              {t('topic.start.learning')}
             </p>
             <h1
               id="intro-heading"
@@ -103,7 +105,7 @@ export function TopicIntroductionScreen({
                 <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-1.5">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[8px] font-bold text-silver/30">
-                      Reading time
+                      {t('topic.reading.time')}
                     </span>
                     <span className="text-[10px] font-extrabold text-champagne">
                       {introduction.readingTime}
@@ -115,7 +117,7 @@ export function TopicIntroductionScreen({
               <div className="flex flex-col justify-center">
                 <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-5 py-4">
                   <p className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-silver/30 mb-2">
-                    What you will learn
+                    {t('topic.what.you.learn')}
                   </p>
                   <p className="text-[11px] font-medium leading-[1.7] text-silver/48">
                     This introduction explains the core idea behind{' '}
@@ -133,7 +135,7 @@ export function TopicIntroductionScreen({
                 className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.03] px-4 py-2.5 text-[9.5px] font-bold text-silver/40 hover:border-white/[0.2] hover:text-white transition-colors"
               >
                 <ArrowLeft size={12} />
-                Back to topics
+                {t('topic.back.topics')}
               </button>
               <button
                 type="button"
@@ -146,14 +148,14 @@ export function TopicIntroductionScreen({
                 onPointerUp={() => setPressed(false)}
                 onPointerLeave={() => setPressed(false)}
               >
-                Start learning
+                {t('topic.start.learning')}
                 <Play size={12} fill="currentColor" />
               </button>
             </div>
 
             <p className="mt-5 flex items-start gap-2 px-1 text-[8px] font-medium leading-[1.6] text-silver/20">
               <span className="mt-0.5 shrink-0 text-gold/30">●</span>
-              You can revisit this introduction at any time from the topic list.
+              {t('topic.revisit')}
             </p>
           </div>
         </div>

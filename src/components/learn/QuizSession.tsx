@@ -13,6 +13,7 @@ import {
 import { useCallback, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { useApp, type QuizCompletionOutcome, type QuizCompletionSuccess } from '../../app/AppContext'
+import { useLanguage } from '../../app/LanguageContext'
 import { getQuizLevel, type QuizLevel, type QuizLevelId } from '../../data/quiz'
 import { isQuizLevelUnlocked } from '../../lib/quizProgress'
 import { Button } from '../ui/Buttons'
@@ -29,6 +30,7 @@ const optionLetters = ['A', 'B', 'C', 'D'] as const
 
 export function QuizSession({ level, onBack, onStartNextLevel }: QuizSessionProps) {
   const { quiz, completeQuizLevel } = useApp()
+  const { language, t } = useLanguage()
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<string, number>>({})
   const [result, setResult] = useState<QuizCompletionSuccess | null>(null)
@@ -45,6 +47,10 @@ export function QuizSession({ level, onBack, onStartNextLevel }: QuizSessionProp
   const unlocked = isQuizLevelUnlocked(level.id, quiz)
   const progress = ((currentIndex + 1) / level.questions.length) * 100
   const previousLevel = level.unlockAfter ? getQuizLevel(level.unlockAfter) : null
+
+  const displayPrompt = language === 'hi' ? question.promptHi : question.prompt
+  const displayOptions = language === 'hi' ? question.optionsHi : question.options
+  const displayExplanation = language === 'hi' ? question.explanationHi : question.explanation
 
   const closeExit = useCallback(() => setExitOpen(false), [])
 
@@ -183,7 +189,7 @@ export function QuizSession({ level, onBack, onStartNextLevel }: QuizSessionProp
                 {String(level.questions.length).padStart(2, '0')}
               </p>
               <p className="text-[8.5px] font-semibold text-silver/30">
-                {answered ? 'Explanation unlocked' : 'Choose one answer'}
+                {answered ? t('quiz.explanation.unlocked') : t('quiz.choose.answer')}
               </p>
             </div>
             <div
@@ -222,7 +228,7 @@ export function QuizSession({ level, onBack, onStartNextLevel }: QuizSessionProp
                       id="quiz-question"
                       className="mt-2.5 max-w-[730px] text-balance text-[21px] font-extrabold leading-[1.28] tracking-[-0.035em] text-white sm:text-[27px]"
                     >
-                      {question.prompt}
+                      {displayPrompt}
                     </h1>
                   </div>
                   <span className="hidden shrink-0 rounded-full border border-white/[0.06] bg-white/[0.025] px-2.5 py-1 text-[7.5px] font-bold uppercase tracking-[0.11em] text-silver/25 sm:inline-flex">
@@ -235,7 +241,7 @@ export function QuizSession({ level, onBack, onStartNextLevel }: QuizSessionProp
                   aria-labelledby="quiz-question"
                   className="mt-5 grid gap-2.5 sm:mt-6"
                 >
-                  {question.options.map((option, index) => {
+                  {displayOptions.map((option, index) => {
                     const isSelected = selectedAnswer === index
                     const revealCorrect = answered && index === question.correctIndex
                     const revealWrong = answered && isSelected && index !== question.correctIndex
@@ -345,16 +351,16 @@ export function QuizSession({ level, onBack, onStartNextLevel }: QuizSessionProp
                               isCorrect ? 'text-emerald-200' : 'text-rose-200',
                             )}
                           >
-                            {isCorrect ? 'Correct — nicely done.' : 'Not quite. Here is the key.'}
+                            {isCorrect ? t('quiz.correct') : t('quiz.incorrect')}
                           </p>
                           {!isCorrect ? (
                             <p className="mt-1 text-[10px] font-semibold leading-[1.55] text-white/70">
-                              Correct answer: {question.options[question.correctIndex]}
+                              {t('quiz.correct.answer')} {displayOptions[question.correctIndex]}
                             </p>
                           ) : null}
                           <p className="mt-1.5 flex items-start gap-1.5 text-[9.5px] font-medium leading-[1.65] text-silver/45">
                             <Lightbulb size={11} className="mt-0.5 shrink-0 text-gold/55" />
-                            {question.explanation}
+                            {displayExplanation}
                           </p>
                         </div>
                       </div>
@@ -394,7 +400,7 @@ export function QuizSession({ level, onBack, onStartNextLevel }: QuizSessionProp
                     trailing={<ArrowRight size={14} />}
                     className="h-11 w-full rounded-xl px-5 text-[11px] sm:w-auto"
                   >
-                    {isLastQuestion ? 'See my result' : 'Next question'}
+                    {isLastQuestion ? t('quiz.see.result') : t('quiz.next.question')}
                   </Button>
                 </div>
               </motion.div>

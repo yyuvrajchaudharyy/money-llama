@@ -1,7 +1,7 @@
 import { Flame } from 'lucide-react'
 import { Avatar } from '../ui/Avatar'
 import { GoldCoin } from '../ui/GoldCoin'
-import { Logo } from '../ui/Logo'
+import { Logo, LogoMark } from '../ui/Logo'
 import { formatPoints } from '../../lib/format'
 
 interface MobileHeaderProps {
@@ -53,6 +53,7 @@ export function MobileHeader({
         >
           <Avatar name={name} size="sm" />
         </button>
+        <LogoMark className="h-8 w-8 shrink-0 ml-2" />
       </div>
     </header>
   )
