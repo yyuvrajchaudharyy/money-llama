@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: '/money-llama/',
+  base: process.env.GITHUB_PAGES === 'true' ? '/money-llama/' : '/',
   plugins: [react(), tailwindcss()],
   server: {
     host: '0.0.0.0',
