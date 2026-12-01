@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Moneyllama</string>
+    <string name="title_activity_main">Moneyllama</string>
+    <string name="package_name">com.moneylama.app</string>
+    <string name="custom_url_scheme">com.moneylama.app</string>
+</resources>

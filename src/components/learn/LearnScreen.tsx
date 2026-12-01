@@ -22,7 +22,9 @@ import { QuizSession } from './QuizSession'
 import { TopicSelectionScreen } from './TopicSelectionScreen'
 import { TopicLevelSelectionScreen } from './TopicLevelSelectionScreen'
 import { TopicQuizSession } from './TopicQuizSession'
+import { TopicIntroductionScreen } from './TopicIntroductionScreen'
 import { type TopicId, type LearnLevelId } from '../../data/topics'
+import { getTopicIntroduction, TOPIC_INTRODUCTIONS, type TopicIntroductionId } from '../../data/topicIntroductions'
 
 interface LearnScreenProps {
   onExit: () => void
@@ -30,9 +32,10 @@ interface LearnScreenProps {
 
 export function LearnScreen({ onExit }: LearnScreenProps) {
   const { points, quiz } = useApp()
-  const [mode, setMode] = useState<'levels' | 'topics' | 'topic-levels' | 'quiz'>('levels')
+  const [mode, setMode] = useState<'levels' | 'topics' | 'topic-introduction' | 'topic-levels' | 'quiz'>('levels')
   const [activeLevelId, setActiveLevelId] = useState<QuizLevelId | null>(null)
   const [activeTopic, setActiveTopic] = useState<TopicId | null>(null)
+  const [activeIntroductionId, setActiveIntroductionId] = useState<TopicIntroductionId | null>(null)
   const [activeTopicLevel, setActiveTopicLevel] = useState<LearnLevelId | null>(null)
   const summary = getQuizSummary(quiz)
   const activeLevel = activeLevelId ? getQuizLevel(activeLevelId) : null
@@ -51,6 +54,7 @@ export function LearnScreen({ onExit }: LearnScreenProps) {
   function openTopics() {
     setMode('topics')
     setActiveTopic(null)
+    setActiveIntroductionId(null)
     setActiveTopicLevel(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -58,27 +62,40 @@ export function LearnScreen({ onExit }: LearnScreenProps) {
   function backToLevels() {
     setMode('levels')
     setActiveTopic(null)
+    setActiveIntroductionId(null)
     setActiveTopicLevel(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function backToTopics() {
     setMode('topics')
+    setActiveIntroductionId(null)
     setActiveTopicLevel(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function selectTopic(topicId: TopicId) {
+    const introduction = TOPIC_INTRODUCTIONS.find((t) => t.topicId === topicId)
+    if (!introduction) return
     setActiveTopic(topicId)
+    setActiveIntroductionId(introduction.id)
+    setActiveTopicLevel(null)
+    setMode('topic-introduction')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function startFromIntroduction() {
+    if (!activeIntroductionId) return
+    const introduction = getTopicIntroduction(activeIntroductionId)
+    setActiveTopic(introduction.topicId)
     setActiveTopicLevel(null)
     setMode('topic-levels')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function startTopicQuiz(levelId: LearnLevelId) {
-    if (!activeTopic) return
-    setActiveTopicLevel(levelId)
-    setMode('quiz')
+  function backToTopicsFromIntroduction() {
+    setMode('topics')
+    setActiveIntroductionId(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -91,6 +108,13 @@ export function LearnScreen({ onExit }: LearnScreenProps) {
 
   function handleTopicFinish() {
     exitTopicQuiz()
+  }
+
+  function startTopicQuiz(levelId: LearnLevelId) {
+    if (!activeTopic) return
+    setActiveTopicLevel(levelId)
+    setMode('quiz')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   if (mode === 'quiz' && activeTopic && activeTopicLevel) {
@@ -111,6 +135,16 @@ export function LearnScreen({ onExit }: LearnScreenProps) {
         topic={activeTopic}
         onBack={backToTopics}
         onLevelSelect={startTopicQuiz}
+      />
+    )
+  }
+
+  if (mode === 'topic-introduction' && activeIntroductionId) {
+    return (
+      <TopicIntroductionScreen
+        introductionId={activeIntroductionId}
+        onBack={backToTopicsFromIntroduction}
+        onStartLearning={startFromIntroduction}
       />
     )
   }
