@@ -18,12 +18,16 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ open, onClose }: ProfileModalProps) {
-  const { session, isDemo, points, challengeAwarded, quiz, resetDemo, signOut } = useApp()
+  const { session, isDemo, points, challengeAwarded, quiz, resetDemo, signOut, getTimeSpent } = useApp()
   const { language, setLanguage, t } = useLanguage()
   const { showToast } = useToast()
   const [confirmReset, setConfirmReset] = useState(false)
   const name = session?.name ?? DEMO_USER.name
   const quizSummary = getQuizSummary(quiz)
+  const totalSeconds = getTimeSpent()
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const timeDisplay = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
 
   const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
     { value: 'en', label: 'English' },
@@ -102,6 +106,7 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
               ['Llama Points', formatPoints(points)],
               ['Day streak', String(isDemo ? DEMO_USER.streak : 0)],
               ['Levels done', `${quizSummary.levelsCompleted}/3`],
+              ['Time spent', timeDisplay],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl border border-white/[0.055] bg-white/[0.025] p-3 text-center">
                 <p className="text-[17px] font-extrabold tracking-[-0.03em] text-white">{value}</p>

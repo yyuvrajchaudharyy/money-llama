@@ -47,6 +47,7 @@ interface ProgressState {
   challengeAwarded: boolean
   quiz: QuizProgress
   topics: TopicProgress
+  timeSpent: number
 }
 
 interface PersistedState {
@@ -105,6 +106,7 @@ interface AppContextValue {
   resetDemo: () => void
   awardChallenge: () => boolean
   awardPoints: (amount: number) => void
+  getTimeSpent: () => number
   completeQuizLevel: (
     levelId: QuizLevelId,
     answers: Record<string, number>,
@@ -128,6 +130,7 @@ function createDefaultProgress(ownerKey: string | null): ProgressState {
     challengeAwarded: false,
     quiz: createDefaultQuizProgress(),
     topics: createDefaultTopicProgress(),
+    timeSpent: 0,
   }
 }
 
@@ -189,6 +192,10 @@ function sanitizeProgress(value: unknown, ownerKey: string): ProgressState {
     challengeAwarded: Boolean(value.challengeAwarded),
     quiz: sanitizeQuizProgress(value.quiz),
     topics: sanitizeTopicProgress(value.topics),
+    timeSpent:
+      typeof value.timeSpent === 'number' && Number.isFinite(value.timeSpent)
+        ? Math.max(0, value.timeSpent)
+        : fallback.timeSpent,
   }
 }
 
@@ -416,6 +423,94 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [commitState])
 
+
+  // Track active usage time across web and mobile (Capacitor).
+  // Accumulates while the page/app is visible; persists on hide/unload.
+  const INTERVAL_MS = 1000
+
+  const startTimeRef = useRef<number | null>(null)
+  const tickRef = useRef<number>(0)
+
+  const flushTime = useCallback(() => {
+    if (startTimeRef.current === null) return
+    const now = Date.now()
+    const elapsed = Math.floor((now - startTimeRef.current) / 1000)
+    if (elapsed > 0) {
+      tickRef.current += elapsed
+      startTimeRef.current = now
+      const ownerKey = getActiveOwnerKey(stateRef.current)
+      if (!ownerKey) return
+      const progress = stateRef.current.progress[ownerKey]
+      if (!progress) return
+      commitState({
+        ...stateRef.current,
+        progress: {
+          ...stateRef.current.progress,
+          [ownerKey]: { ...progress, timeSpent: progress.timeSpent + tickRef.current },
+        },
+      })
+      tickRef.current = 0
+    }
+  }, [commitState])
+
+  const startTracking = useCallback(() => {
+    if (startTimeRef.current !== null) return
+    startTimeRef.current = Date.now()
+  }, [])
+
+  const stopTracking = useCallback(() => {
+    if (startTimeRef.current === null) return
+    const now = Date.now()
+    const elapsed = Math.floor((now - startTimeRef.current) / 1000)
+    tickRef.current += elapsed
+    startTimeRef.current = null
+    flushTime()
+  }, [flushTime])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' && typeof document === 'undefined') return
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopTracking()
+      } else {
+        startTracking()
+      }
+    }
+
+    const handleBeforeUnload = () => {
+      stopTracking()
+    }
+
+    if (document.visibilityState === 'visible') {
+      startTracking()
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    window.addEventListener('pagehide', handleBeforeUnload)
+
+    const interval = setInterval(() => {
+      if (startTimeRef.current !== null) {
+        tickRef.current += INTERVAL_MS / 1000
+      }
+    }, INTERVAL_MS)
+
+    return () => {
+      stopTracking()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      window.removeEventListener('pagehide', handleBeforeUnload)
+      clearInterval(interval)
+    }
+  }, [startTracking, stopTracking, flushTime])
+
+  const getTimeSpent = useCallback((): number => {
+    const ownerKey = getActiveOwnerKey(stateRef.current)
+    if (!ownerKey) return 0
+    return stateRef.current.progress[ownerKey]?.timeSpent ?? 0
+  }, [])
+
   const awardChallenge = useCallback(() => {
     const current = stateRef.current
     const ownerKey = getActiveOwnerKey(current)
@@ -594,6 +689,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetDemo,
       awardChallenge,
       awardPoints,
+      getTimeSpent,
       completeQuizLevel,
       completeTopicLevel: completeTopicLevelAction,
     }),
@@ -608,6 +704,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetDemo,
       awardChallenge,
       awardPoints,
+      getTimeSpent,
       completeQuizLevel,
       completeTopicLevelAction,
     ],
