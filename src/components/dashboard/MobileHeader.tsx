@@ -1,6 +1,7 @@
 import { Flame } from 'lucide-react'
 import { Avatar } from '../ui/Avatar'
 import { GoldCoin } from '../ui/GoldCoin'
+import { Logo } from '../ui/Logo'
 import { formatPoints } from '../../lib/format'
 
 interface MobileHeaderProps {
